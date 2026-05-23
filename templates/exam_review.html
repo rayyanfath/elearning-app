@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review: {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        .exam-layout { display: flex; flex-wrap: wrap; gap: 20px; max-width: 1200px; margin: 30px auto; padding: 20px; font-family: 'Nunito', sans-serif; }
+        .main-content { flex: 3; min-width: 300px; }
+        .sidebar { flex: 1; min-width: 250px; }
+        
+        .summary-table { width: 100%; border-collapse: collapse; background: white; margin-bottom: 20px; border: 1px solid #ddd; }
+        .summary-table th, .summary-table td { padding: 8px 15px; border: 1px solid #ddd; }
+        .summary-table th { background: #f8f9fa; text-align: right; width: 150px; color: #2c3e50; font-weight: bold; }
+        
+        .question-container { display: flex; background: white; border: 1px solid #ddd; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .q-info { width: 150px; padding: 15px; background: #f8f9fa; border-right: 1px solid #ddd; }
+        .q-info h3 { margin: 0 0 10px 0; font-size: 1.1rem; color: #2c3e50; }
+        .q-info p { margin: 5px 0; font-size: 0.9rem; color: #7f8c8d; }
+        
+        .q-content { flex: 1; padding: 20px; background: #e3f2fd; }
+        .q-text { margin-bottom: 15px; font-size: 1.1rem; color: #2c3e50; }
+        .q-options { margin-left: 10px; }
+        .q-option { margin-bottom: 10px; display: flex; align-items: center; }
+        .q-option input { margin-right: 10px; transform: scale(1.2); }
+        
+        .feedback { margin-top: 15px; padding: 15px; background: #fcf8e3; border: 1px solid #faebcc; border-radius: 5px; color: #8a6d3b; }
+        
+        .nav-block { background: white; border: 1px solid #ddd; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; margin-top: 10px; }
+        
+        .nav-btn { display: inline-block; padding: 10px 0; text-align: center; border: 1px solid #ddd; text-decoration: none; font-weight: bold; border-radius: 3px; position: relative; }
+        .nav-btn.correct { border-bottom: 4px solid #27ae60; background: #e8f5e9; color: #2c3e50; }
+        .nav-btn.incorrect { border-bottom: 4px solid #e74c3c; background: #ffebee; color: #2c3e50; }
+        
+        /* Tick and Cross icons */
+        .icon { font-weight: bold; margin-left: 10px; }
+        .icon.correct { color: #27ae60; }
+        .icon.incorrect { color: #e74c3c; }
+    </style>
+</head>
+<body style="background: #ecf0f1;">
+
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">Review: {{ exam.title }}</div>
+        <div class="nav-user">
+            <a href="{{ url_for('dashboard') }}" class="btn-logout" style="background:var(--secondary-color);">Kembali ke Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="exam-layout">
+        <div class="main-content">
+            <h2 style="color: #2c3e50; margin-bottom: 15px; font-weight: normal;">{{ exam.title }}</h2>
+            
+            <table class="summary-table">
+                <tr>
+                    <th>Started on</th>
+                    <td>{{ participant.start_time }}</td>
+                </tr>
+                <tr>
+                    <th>State</th>
+                    <td><strong>Finished</strong></td>
+                </tr>
+                <tr>
+                    <th>Completed on</th>
+                    <td>{{ participant.end_time }}</td>
+                </tr>
+                <tr>
+                    <th>Grade</th>
+                    <td><strong>{{ participant.score }}.00</strong> out of 100.00</td>
+                </tr>
+            </table>
+
+            {% for q in questions %}
+            {% set ans = answers.get(q.id) %}
+            {% set is_correct = ans and ans.is_correct %}
+            <div class="question-container" id="q-{{ loop.index }}">
+                <div class="q-info">
+                    <h3>Question {{ loop.index }}</h3>
+                    <p>{% if is_correct %}Correct{% else %}Incorrect{% endif %}</p>
+                    <p>Mark {% if is_correct %}1.00{% else %}0.00{% endif %} out of 1.00</p>
+                    <p>🚩 Flag question</p>
+                </div>
+                <div class="q-content">
+                    <div class="q-text">{{ q.question_text }}</div>
+                    <div class="q-options">
+                        <div class="q-option">
+                            <input type="radio" disabled {% if ans and ans.selected_option == 'a' %}checked{% endif %}> a. {{ q.option_a }}
+                            {% if ans and ans.selected_option == 'a' %}<span class="icon {% if is_correct %}correct{% else %}incorrect{% endif %}">{% if is_correct %}✔{% else %}✘{% endif %}</span>{% endif %}
+                        </div>
+                        <div class="q-option">
+                            <input type="radio" disabled {% if ans and ans.selected_option == 'b' %}checked{% endif %}> b. {{ q.option_b }}
+                            {% if ans and ans.selected_option == 'b' %}<span class="icon {% if is_correct %}correct{% else %}incorrect{% endif %}">{% if is_correct %}✔{% else %}✘{% endif %}</span>{% endif %}
+                        </div>
+                        <div class="q-option">
+                            <input type="radio" disabled {% if ans and ans.selected_option == 'c' %}checked{% endif %}> c. {{ q.option_c }}
+                            {% if ans and ans.selected_option == 'c' %}<span class="icon {% if is_correct %}correct{% else %}incorrect{% endif %}">{% if is_correct %}✔{% else %}✘{% endif %}</span>{% endif %}
+                        </div>
+                        <div class="q-option">
+                            <input type="radio" disabled {% if ans and ans.selected_option == 'd' %}checked{% endif %}> d. {{ q.option_d }}
+                            {% if ans and ans.selected_option == 'd' %}<span class="icon {% if is_correct %}correct{% else %}incorrect{% endif %}">{% if is_correct %}✔{% else %}✘{% endif %}</span>{% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="feedback">
+                        <p>Your answer is {% if is_correct %}correct{% else %}incorrect{% endif %}.</p>
+                        <p>The correct answer is: 
+                            {% if q.correct_option == 'a' %}{{ q.option_a }}{% elif q.correct_option == 'b' %}{{ q.option_b }}{% elif q.correct_option == 'c' %}{{ q.option_c }}{% elif q.correct_option == 'd' %}{{ q.option_d }}{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            <div style="margin-top: 20px;">
+                <a href="{{ url_for('dashboard') }}" style="color: #2980b9; text-decoration: none; font-weight: bold;">Finish review</a>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="nav-block">
+                <h3 style="margin-top: 0;">Quiz navigation</h3>
+                <div class="nav-grid">
+                    {% for q in questions %}
+                    {% set ans = answers.get(q.id) %}
+                    {% set class_name = "correct" if ans and ans.is_correct else "incorrect" %}
+                    <a href="#q-{{ loop.index }}" class="nav-btn {{ class_name }}">{{ loop.index }}</a>
+                    {% endfor %}
+                </div>
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+                <a href="{{ url_for('dashboard') }}" style="color:#2980b9; text-decoration:none; font-weight:bold;">Finish review</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

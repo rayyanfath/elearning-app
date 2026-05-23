@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Learning Ceria - Login Admin & User</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Tambahan kecil agar tombol admin tetap rapi */
+        .form-toggle {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body class="login-body">
+    <div class="stars"></div>
+    <div class="login-container glass-panel">
+        <h1 class="bounce-text">Selamat Datang di E-Learning Ceria! 🌟</h1>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="form-toggle">
+            <button id="btn-login" class="toggle-btn active" onclick="showForm('login')">👩‍🎓 Masuk</button>
+            <button id="btn-register" class="toggle-btn" onclick="showForm('register')">📝 Daftar</button>
+            <button id="btn-admin" class="toggle-btn" onclick="showForm('admin')">👑 Admin</button>
+        </div>
+
+        <!-- Form Login User Biasa -->
+        <form id="form-login" action="{{ url_for('login') }}" method="POST" class="auth-form">
+            <div class="input-group">
+                <label for="login-username">Nama Pengguna (Username)</label>
+                <input type="text" id="login-username" name="username" required placeholder="Ketik namamu di sini...">
+            </div>
+            <div class="input-group">
+                <label for="login-password">Kata Sandi (Password)</label>
+                <input type="password" id="login-password" name="password" required placeholder="Ketik kata sandi rahasiamu...">
+            </div>
+            <button type="submit" class="btn-primary bouncy">Masuk Yuk! 🚀</button>
+        </form>
+
+        <!-- Form Registrasi User Biasa -->
+        <form id="form-register" action="{{ url_for('register') }}" method="POST" class="auth-form" style="display: none;">
+            <div class="input-group">
+                <label for="reg-username">Nama Pengguna (Username)</label>
+                <input type="text" id="reg-username" name="username" required placeholder="Bikin nama panggilanmu...">
+            </div>
+            <div class="input-group">
+                <label for="reg-password">Kata Sandi (Password)</label>
+                <input type="password" id="reg-password" name="password" required placeholder="Bikin kata sandi rahasiamu...">
+            </div>
+            <button type="submit" class="btn-secondary bouncy">Daftar Sekarang! ✨</button>
+        </form>
+
+        <!-- Form Login Admin (baru) -->
+        <form id="form-admin" action="{{ url_for('admin_login') }}" method="POST" class="auth-form" style="display: none;">
+            <div class="input-group">
+                <label for="admin-username">Username Admin</label>
+                <input type="text" id="admin-username" name="username" required placeholder="Admin ID">
+            </div>
+            <div class="input-group">
+                <label for="admin-password">Password Admin</label>
+                <input type="password" id="admin-password" name="password" required placeholder="Kata sandi khusus admin">
+            </div>
+            <button type="submit" class="btn-primary bouncy" style="background:#6c5ce7;">🔐 Login sebagai Admin</button>
+        </form>
+    </div>
+
+    <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+    <script>
+        // Fungsi toggle untuk 3 form (login, register, admin)
+        function showForm(type) {
+            // Sembunyikan semua form
+            document.getElementById('form-login').style.display = 'none';
+            document.getElementById('form-register').style.display = 'none';
+            document.getElementById('form-admin').style.display = 'none';
+            
+            // Tampilkan form yang dipilih
+            if (type === 'login') {
+                document.getElementById('form-login').style.display = 'block';
+            } else if (type === 'register') {
+                document.getElementById('form-register').style.display = 'block';
+            } else if (type === 'admin') {
+                document.getElementById('form-admin').style.display = 'block';
+            }
+            
+            // Update class active pada tombol
+            const btns = ['btn-login', 'btn-register', 'btn-admin'];
+            btns.forEach(btn => {
+                document.getElementById(btn).classList.remove('active');
+            });
+            if (type === 'login') document.getElementById('btn-login').classList.add('active');
+            if (type === 'register') document.getElementById('btn-register').classList.add('active');
+            if (type === 'admin') document.getElementById('btn-admin').classList.add('active');
+        }
+        
+        // Pastikan jika ada flash message, form yang aktif tetap sesuai (optional)
+        // dan support jika scripts.js sudah punya showForm, kita override tidak masalah.
+        // Jika scripts.js juga punya fungsi showForm, biarkan saja keduanya berjalan.
+        // Tapi karena scripts.js asli mungkin tidak mendukung 'admin', kita timpa dengan versi di atas.
+        if (typeof window.originalShowForm === 'undefined') {
+            window.showForm = showForm;
+        }
+    </script>
+</body>
+</html>

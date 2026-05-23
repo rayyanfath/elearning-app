@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .admin-table th, .admin-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .admin-table th {
+            background: var(--primary-color);
+            color: white;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .admin-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .btn-edit, .btn-delete {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-weight: bold;
+        }
+        .btn-edit { background: var(--secondary-color); }
+        .btn-delete { background: #e74c3c; }
+        
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-box {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+        }
+        .modal-box h2 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+        .modal-box .input-group { margin-bottom: 15px; }
+        .modal-box label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .modal-box input, .modal-box select { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+        .cheating-row {
+            background-color: #ffcccc !important;
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { background-color: #ffe6e6; }
+            50% { background-color: #ffb3b3; }
+            100% { background-color: #ffe6e6; }
+        }
+    </style>
+</head>
+<body class="dashboard-body">
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">👑 Panel Admin & Pengawas</div>
+        <div class="nav-user">
+            <span class="user-badge">Hai, Admin {{ username }}!</span>
+            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color);">Profil</a>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Keluar</a>
+        </div>
+    </nav>
+
+    <main class="admin-container">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="margin-bottom:20px;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- LIVE EXAM MONITOR -->
+        <div class="glass-panel" style="padding: 30px; margin-bottom: 30px; border: 2px solid #e74c3c;">
+            <h1 class="bounce-text" style="color: #e74c3c; margin-bottom: 20px;">🚨 Live Exam Monitor</h1>
+            <p style="margin-bottom: 15px;">Pantau peserta ujian secara langsung. Sistem AI mendeteksi jika murid keluar dari tab ujian.</p>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Peserta</th>
+                        <th>Ujian</th>
+                        <th>Status AI</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ep in exam_participants %}
+                    <tr class="{% if ep.is_cheating and not ep.is_kicked %}cheating-row{% endif %}">
+                        <td>{{ ep.username }}</td>
+                        <td>{{ ep.exam_title }}</td>
+                        <td>
+                            {% if ep.is_kicked %}
+                                <span style="color:red; font-weight:bold;">Telah Didiskualifikasi</span>
+                            {% elif ep.is_cheating %}
+                                <span style="color:#c0392b; font-weight:bold;">⚠️ TERINDIKASI CURANG (Pindah Tab)</span>
+                            {% else %}
+                                <span style="color:green;">Sedang Mengerjakan...</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not ep.is_kicked %}
+                            <form action="{{ url_for('exam_kick', participant_id=ep.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Keluarkan murid ini dari ujian?');">
+                                <button type="submit" class="btn-delete" style="padding: 10px 15px; font-size: 1rem;">❌ Diskualifikasi (Kick)</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center;">Tidak ada ujian yang sedang berlangsung.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <!-- Auto refresh script for admin to monitor exams -->
+            <script>
+                // Refresh halaman setiap 10 detik untuk update live monitor
+                setTimeout(function(){
+                    window.location.reload(1);
+                }, 10000);
+            </script>
+        </div>
+
+        <div class="glass-panel" style="padding: 30px; margin-bottom: 30px;">
+            <h1 class="bounce-text" style="color: #2980b9; margin-bottom: 20px;">📊 Laporan Nilai Ujian</h1>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID Ujian</th>
+                        <th>Judul Ujian</th>
+                        <th>Durasi</th>
+                        <th>Laporan Excel</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for e in exams %}
+                    <tr>
+                        <td>{{ e.id }}</td>
+                        <td>{{ e.title }}</td>
+                        <td>{{ e.duration }} Menit</td>
+                        <td>
+                            <a href="{{ url_for('export_exam_scores', exam_id=e.id) }}" class="btn-logout" style="background:#27ae60; padding: 5px 10px; font-size: 0.9rem; border-radius: 5px;">📥 Download Excel</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center;">Belum ada ujian.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="glass-panel" style="padding: 30px; margin-bottom: 30px;">
+            <h1 class="bounce-text" style="color: var(--primary-color); margin-bottom: 20px;">Daftar Semua Pengguna</h1>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Total Poin (EXP)</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.username }}</td>
+                        <td><strong>{{ user.role | capitalize }}</strong></td>
+                        <td>{{ user.points }} ⭐</td>
+                        <td>
+                            {% if user.username in online_usernames %}
+                                <span style="color:#27ae60; font-weight:bold;">🟢 Online</span>
+                            {% elif user.last_seen %}
+                                <span style="color:#95a5a6;">⚪ Offline</span>
+                            {% else %}
+                                <span style="color:#95a5a6;">⚪ Belum login</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-edit" onclick="openEditModal('{{ user.id }}', '{{ user.username }}', '{{ user.role }}', '{{ user.points }}')">✏️ Edit</button>
+                            <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Yakin ingin menghapus user ini?');">
+                                <button type="submit" class="btn-delete">🗑️ Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Global Attendance -->
+        <div class="glass-panel" style="padding: 30px; margin-bottom: 30px;">
+            <h1 class="bounce-text" style="color: #27ae60; margin-bottom: 20px;">Log Kehadiran Global</h1>
+            <table class="admin-table" style="box-shadow: none; border: 1px solid #ddd;">
+                <thead>
+                    <tr style="background: #27ae60;">
+                        <th>Tanggal & Waktu</th>
+                        <th>Nama Murid</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for att in attendance %}
+                    <tr>
+                        <td>{{ att.date }}</td>
+                        <td>{{ att.username }}</td>
+                        <td>{{ att.status }} ✅</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center;">Belum ada data absensi.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Manajemen Tugas & Ujian -->
+        <div class="glass-panel" style="padding: 30px; margin-bottom: 30px;">
+            <h1 class="bounce-text" style="color: #8e44ad; margin-bottom: 20px;">📚 Manajemen Tugas & Ujian</h1>
+            <h2 style="color: #2c3e50; margin-bottom: 10px;">📝 Tugas</h2>
+            {% for a in assignments %}
+            <div style="background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #8e44ad; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <strong>{{ a.title }}</strong>
+                <p style="color:#777; font-size: 0.85rem; margin: 5px 0;">{{ a.description[:100] }}{% if a.description|length > 100 %}...{% endif %}</p>
+                {% if a.image_filename %}
+                <p style="font-size:0.8rem; color:#2980b9;">📎 {{ a.image_filename }}</p>
+                <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
+                    <form action="{{ url_for('update_assignment_file', assignment_id=a.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                        <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
+                        <button type="submit" class="btn-edit" style="padding:4px 8px; font-size:0.75rem;">Ganti</button>
+                    </form>
+                    <form action="{{ url_for('delete_assignment_file', assignment_id=a.id) }}" method="POST" onsubmit="return confirm('Hapus file dari tugas ini?');">
+                        <button type="submit" class="btn-delete" style="padding:4px 8px; font-size:0.75rem;">🗑 Hapus File</button>
+                    </form>
+                </div>
+                {% endif %}
+                <div style="margin-top:8px;">
+                    <form action="{{ url_for('delete_assignment', assignment_id=a.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus tugas ini?');">
+                        <button type="submit" class="btn-delete" style="padding:4px 10px; font-size:0.75rem;">🗑 Hapus Tugas</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <p style="color:#999;">Belum ada tugas.</p>
+            {% endfor %}
+
+            <h2 style="color: #2c3e50; margin-top: 25px; margin-bottom: 10px;">🎓 Ujian</h2>
+            {% for e in exams %}
+            <div style="background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #e67e22; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <strong>{{ e.title }}</strong> <span style="color:#888; font-size:0.85rem;">({{ e.duration }} menit)</span>
+                {% if e.image_filename %}
+                <p style="font-size:0.8rem; color:#2980b9; margin-top:5px;">📎 {{ e.image_filename }}</p>
+                <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
+                    <form action="{{ url_for('update_exam_file', exam_id=e.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                        <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
+                        <button type="submit" class="btn-edit" style="padding:4px 8px; font-size:0.75rem;">Ganti</button>
+                    </form>
+                    <form action="{{ url_for('delete_exam_file', exam_id=e.id) }}" method="POST" onsubmit="return confirm('Hapus file dari ujian ini?');">
+                        <button type="submit" class="btn-delete" style="padding:4px 8px; font-size:0.75rem;">🗑 Hapus File</button>
+                    </form>
+                </div>
+                {% endif %}
+                <div style="margin-top:8px; display:flex; gap:5px; flex-wrap:wrap;">
+                    <a href="{{ url_for('export_exam_scores', exam_id=e.id) }}" class="btn-edit" style="text-decoration:none; padding:4px 10px; font-size:0.75rem; background:#27ae60;">📥 Excel Nilai</a>
+                    <form action="{{ url_for('delete_exam', exam_id=e.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus ujian ini beserta seluruh soalnya?');">
+                        <button type="submit" class="btn-delete" style="padding:4px 10px; font-size:0.75rem;">🗑 Hapus Ujian</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <p style="color:#999;">Belum ada ujian.</p>
+            {% endfor %}
+        </div>
+    </main>
+
+    <!-- Modal Edit User -->
+    <div id="editModal" class="modal-overlay">
+        <div class="modal-box bounce-in">
+            <h2>Edit Pengguna</h2>
+            <form id="editForm" method="POST" action="">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="edit-username" name="username" readonly style="background:#eee;">
+                </div>
+                <div class="input-group">
+                    <label>Role</label>
+                    <select id="edit-role" name="role">
+                        <option value="admin">Admin</option>
+                        <option value="pengajar">Pengajar</option>
+                        <option value="murid">Murid</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Poin (EXP)</label>
+                    <input type="number" id="edit-points" name="points" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-delete" onclick="closeEditModal()">Batal</button>
+                    <button type="submit" class="btn-edit" style="background:var(--primary-color);">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditModal(id, username, role, points) {
+            document.getElementById('edit-username').value = username;
+            document.getElementById('edit-role').value = role;
+            document.getElementById('edit-points').value = points;
+            document.getElementById('editForm').action = '/edit_user/' + id;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+        function closeEditModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

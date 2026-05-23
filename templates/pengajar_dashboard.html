@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pengajar</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        .guru-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .guru-table th, .guru-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .guru-table th {
+            background: var(--secondary-color);
+            color: white;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .guru-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card h2 { color: var(--primary-color); margin-bottom: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif; }
+    </style>
+</head>
+<body class="dashboard-body" style="background: linear-gradient(120deg, #f6d365 0%, #fda085 100%);">
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">👩‍🏫 Panel Pengajar</div>
+        <div class="nav-user">
+            <span class="user-badge" style="background: var(--primary-color);">Bapak/Ibu {{ username }}!</span>
+            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color);">Profil</a>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Keluar</a>
+        </div>
+    </nav>
+
+    <main class="guru-container">
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="margin-bottom:20px;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="grid-2">
+            <!-- Form Buat Tugas -->
+            <div class="card bounce-in">
+                <h2>📝 Buat Tugas Baru</h2>
+                <form action="{{ url_for('create_assignment') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Judul Tugas</label>
+                        <input type="text" name="title" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi</label>
+                        <textarea name="description" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Gambar (Opsional)</label>
+                        <input type="file" name="image" accept="image/*" style="padding: 5px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px;">Terbitkan Tugas</button>
+                </form>
+                
+                <hr style="border:0; border-top:1px solid #ddd; margin: 15px 0;">
+                
+                <form action="{{ url_for('upload_assignment_word') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Atau Import dari Word (.docx)</label>
+                        <input type="file" name="file" accept=".docx" required style="padding: 5px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:#2980b9;">Upload Word Tugas</button>
+                </form>
+            </div>
+
+            <!-- Form Buat Ujian -->
+            <div class="card bounce-in" style="animation-delay: 0.2s;">
+                <h2>🎓 Buat Ujian Baru</h2>
+                <form action="{{ url_for('create_exam') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Judul Ujian</label>
+                        <input type="text" name="title" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi/Materi</label>
+                        <textarea name="description" rows="2" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Gambar (Opsional)</label>
+                        <input type="file" name="image" accept="image/*" style="padding: 5px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Durasi (Menit)</label>
+                        <input type="number" name="duration" value="60" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:var(--secondary-color);">Terbitkan Ujian</button>
+                </form>
+
+                <hr style="border:0; border-top:1px solid #ddd; margin: 15px 0;">
+                
+                <form action="{{ url_for('upload_exam_word') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Atau Import Ujian dari Word (.docx)</label>
+                        <input type="file" name="file" accept=".docx" required style="padding: 5px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Durasi (Menit)</label>
+                        <input type="number" name="duration" value="60" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:#2980b9;">Upload Word Ujian</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Tabel Tugas & Ujian Terdaftar -->
+            <div class="card">
+                <h2>📝 Daftar Tugas</h2>
+                {% for a in assignments %}
+                <div style="background: #f9f9f9; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--primary-color);">
+                    <strong>{{ a.title }}</strong>
+                    <p style="color:#777; font-size: 0.85rem; margin: 5px 0;">{{ a.description[:80] }}{% if a.description|length > 80 %}...{% endif %}</p>
+                    {% if a.image_filename %}
+                    <p style="font-size:0.8rem; color:#2980b9;">📎 {{ a.image_filename }}</p>
+                    <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
+                        <form action="{{ url_for('update_assignment_file', assignment_id=a.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                            <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
+                            <button type="submit" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">Ganti</button>
+                        </form>
+                        <form action="{{ url_for('delete_assignment_file', assignment_id=a.id) }}" method="POST" onsubmit="return confirm('Hapus file dari tugas ini?');">
+                            <button type="submit" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus File</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                    <div style="margin-top:8px;">
+                        <form action="{{ url_for('delete_assignment', assignment_id=a.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus tugas ini beserta filenya?');">
+                            <button type="submit" style="background:#c0392b; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus Tugas</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <p style="color:#999;">Belum ada tugas.</p>
+                {% endfor %}
+
+                <h2 style="margin-top:20px;">🎓 Daftar Ujian</h2>
+                {% for e in exams %}
+                <div style="background: #f9f9f9; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--secondary-color);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                        <strong>{{ e.title }}</strong> <span style="color:#888; font-size:0.85rem;">({{ e.duration }} menit)</span>
+                    </div>
+                    {% if e.image_filename %}
+                    <p style="font-size:0.8rem; color:#2980b9; margin-top:5px;">📎 {{ e.image_filename }}</p>
+                    <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
+                        <form action="{{ url_for('update_exam_file', exam_id=e.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                            <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
+                            <button type="submit" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">Ganti</button>
+                        </form>
+                        <form action="{{ url_for('delete_exam_file', exam_id=e.id) }}" method="POST" onsubmit="return confirm('Hapus file dari ujian ini?');">
+                            <button type="submit" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus File</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                    <div style="margin-top:8px; display:flex; gap:5px; flex-wrap:wrap;">
+                        <a href="{{ url_for('edit_exam', exam_id=e.id) }}" style="background:#2980b9; color:white; text-decoration:none; padding:4px 10px; border-radius:4px; font-size:0.75rem;">Edit Soal</a>
+                        <a href="{{ url_for('export_exam_scores', exam_id=e.id) }}" style="background:#27ae60; color:white; text-decoration:none; padding:4px 10px; border-radius:4px; font-size:0.75rem;">📥 Excel Nilai</a>
+                        <form action="{{ url_for('delete_exam', exam_id=e.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus ujian ini beserta seluruh soalnya?');">
+                            <button type="submit" style="background:#c0392b; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus Ujian</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <p style="color:#999;">Belum ada ujian.</p>
+                {% endfor %}
+            </div>
+
+            <!-- Absensi Hari Ini -->
+            <div class="card">
+                <h2>📅 Absensi Hari Ini</h2>
+                <table class="guru-table">
+                    <thead>
+                        <tr>
+                            <th>Nama Murid</th>
+                            <th>Waktu Absen</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for att in attendance %}
+                        <tr>
+                            <td>{{ att.username }}</td>
+                            <td>{{ att.date }}</td>
+                            <td style="color: green; font-weight: bold;">{{ att.status }} ✅</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" style="text-align: center;">Belum ada murid yang absen hari ini.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h2 style="margin-top: 25px;">🟢 Status Pengguna Online</h2>
+                <table class="guru-table">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in all_users %}
+                        <tr>
+                            <td>{{ u.username }}</td>
+                            <td>{{ u.role | capitalize }}</td>
+                            <td>
+                                {% if u.username in online_usernames %}
+                                    <span style="color:#27ae60; font-weight:bold;">🟢 Online</span>
+                                {% elif u.last_seen %}
+                                    <span style="color:#95a5a6;">⚪ Offline</span>
+                                {% else %}
+                                    <span style="color:#95a5a6;">⚪ Belum pernah login</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="glass-panel" style="padding: 30px;">
+            <h1 class="bounce-text" style="color: #d35400; margin-bottom: 20px;">Laporan Poin Murid (Leaderboard)</h1>
+            
+            <table class="guru-table">
+                <thead>
+                    <tr>
+                        <th>Peringkat</th>
+                        <th>Nama Murid</th>
+                        <th>Poin Terkumpul</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>#{{ loop.index }}</td>
+                        <td>{{ student.username }}</td>
+                        <td><strong>{{ student.points }} ⭐</strong></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center;">Belum ada murid yang mendaftar.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>

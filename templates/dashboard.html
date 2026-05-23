@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - E-Learning Ceria</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body class="canvas-body">
+
+    <!-- Left Sidebar (Canvas Style) -->
+    <nav class="canvas-sidebar">
+        <div class="sidebar-logo">🌟</div>
+        
+        <a href="{{ url_for('dashboard') }}" class="sidebar-item active">
+            <span class="icon">🏠</span>
+            <span class="text">Dashboard</span>
+        </a>
+        <a href="{{ url_for('tk_area') }}" class="sidebar-item">
+            <span class="icon">🎨</span>
+            <span class="text">Kelas TK</span>
+        </a>
+        <a href="{{ url_for('sd_area') }}" class="sidebar-item">
+            <span class="icon">📚</span>
+            <span class="text">Kelas SD</span>
+        </a>
+        <a href="{{ url_for('profile') }}" class="sidebar-item">
+            <span class="icon">👤</span>
+            <span class="text">Profilku</span>
+        </a>
+        <a href="{{ url_for('logout') }}" class="sidebar-item" style="margin-top: auto; margin-bottom: 20px;">
+            <span class="icon">🚪</span>
+            <span class="text">Keluar</span>
+        </a>
+    </nav>
+
+    <!-- Main Wrapper -->
+    <div class="canvas-wrapper">
+        
+        <!-- Top Notification Banner -->
+        <div class="canvas-notification bounce-in">
+            <span class="notif-icon">✨</span>
+            <div class="notif-text">
+                <strong>Halo, {{ username }}!</strong> Siap untuk petualangan belajarmu hari ini? Kumpulkan bintang sebanyak-banyaknya ya!
+            </div>
+        </div>
+
+        <!-- Header -->
+        <header class="canvas-header">
+            <h1>Dashboard Belajar</h1>
+            <div class="points-badge" style="font-size: 1.2rem; padding: 10px 20px;">
+                ⭐ Poin EXP: {{ points }}
+            </div>
+        </header>
+
+        <!-- Main Grid Layout -->
+        <main class="canvas-main-grid">
+            
+            <!-- Left Area: Course Cards & Flash Messages -->
+            <section class="canvas-content">
+                
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} bounce-in">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <h2 style="color: #2c3e50; font-family: 'Fredoka', sans-serif;">Pilih Kelasmu:</h2>
+                
+                <div class="course-cards">
+                    <!-- TK Area Container -->
+                    <div class="course-section">
+                        <!-- TK Course Card -->
+                        <a href="{{ url_for('tk_area') }}" class="course-card">
+                            <div class="card-image" style="background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%);">
+                                <div class="card-big-icon bouncy">🎨</div>
+                            </div>
+                            <div class="card-details">
+                                <h3>Taman Kanak-Kanak</h3>
+                                <p>Bermain warna, bentuk, dan cerita yang menyenangkan!</p>
+                                <div class="card-footer">
+                                    <span>🧸</span><span>🖍️</span><span>🎵</span>
+                                </div>
+                            </div>
+                        </a>
+                        <!-- TK To-Do List -->
+                        <div class="todo-list" style="margin-top: 15px;">
+                            {% for a in tk_assignments %}
+                            <div class="todo-item">
+                                <span class="todo-icon">📝</span>
+                                <div class="todo-info">
+                                    <strong>{{ a.title }}</strong><span>Tugas TK</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% for e in tk_exams %}
+                            <div class="todo-item exam-item">
+                                <span class="todo-icon">🚀</span>
+                                <div class="todo-info">
+                                    <strong>{{ e.title }}</strong><span>Ujian TK ({{ e.duration }} menit)</span>
+                                </div>
+                                <a href="{{ url_for('exam_room', exam_id=e.id) }}" class="btn-start">Mulai</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- SD Area Container -->
+                    <div class="course-section">
+                        <!-- SD Course Card -->
+                        <a href="{{ url_for('sd_area') }}" class="course-card">
+                            <div class="card-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                                <div class="card-big-icon bouncy">📚</div>
+                            </div>
+                            <div class="card-details">
+                                <h3>Sekolah Dasar</h3>
+                                <p>Belajar sains, matematika, dan pengetahuan seru!</p>
+                                <div class="card-footer">
+                                    <span>🔬</span><span>📐</span><span>🌍</span>
+                                </div>
+                            </div>
+                        </a>
+                        <!-- SD To-Do List -->
+                        <div class="todo-list" style="margin-top: 15px;">
+                            {% for a in sd_assignments %}
+                            <div class="todo-item">
+                                <span class="todo-icon">📝</span>
+                                <div class="todo-info">
+                                    <strong>{{ a.title }}</strong><span>Tugas SD</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% for e in sd_exams %}
+                            <div class="todo-item exam-item">
+                                <span class="todo-icon">🚀</span>
+                                <div class="todo-info">
+                                    <strong>{{ e.title }}</strong><span>Ujian SD ({{ e.duration }} menit)</span>
+                                </div>
+                                <a href="{{ url_for('exam_room', exam_id=e.id) }}" class="btn-start">Mulai</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Area: To Do & Feedback -->
+            <aside class="canvas-right-sidebar">
+                
+                <h2 style="margin-top: 10px;">📅 Aktivitas Hari Ini</h2>
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <p style="color: #7f8c8d; font-size: 0.95rem;">Jangan lupa absen agar kamu dapat poin EXP tambahan!</p>
+                </div>
+                <form action="{{ url_for('mark_attendance') }}" method="POST" style="margin-top: 15px;">
+                    <button type="submit" class="btn-attendance bouncy">
+                        🖐️ Saya Hadir Hari Ini!
+                    </button>
+                </form>
+
+            </aside>
+            
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+</body>
+</html>

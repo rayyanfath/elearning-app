@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Area Taman Kanak-Kanak 🎨</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body class="tk-body">
+    <nav class="navbar glass-panel">
+        <a href="{{ url_for('dashboard') }}" class="btn-back">⬅️ Kembali</a>
+        <div class="nav-brand">Area Bermain TK 🎈</div>
+        <div class="nav-user">
+            <span class="points-badge" id="pointsDisplay">⭐ Poin: <span id="pointsValue">{{ session.get('points', 0) }}</span></span>
+            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color); margin-left:10px;">Profil</a>
+        </div>
+    </nav>
+
+    <main class="learning-container">
+        <h1 class="bounce-text" style="color: #ff4757;">Ayo Belajar Mengenal Hewan! 🐘</h1>
+        
+        <div class="video-section glass-panel">
+            <!-- Dummy Interactive Video Area -->
+            <div class="video-player-container" id="videoContainer">
+                <video id="learningVideo" poster="https://images.unsplash.com/photo-1546521343-4eb2cbf12270?auto=format&fit=crop&w=800&q=80">
+                    <!-- We'll just use a placeholder video from a public source or leave it as a mockup -->
+                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                    Browser kamu tidak mendukung video.
+                </video>
+                <div class="video-controls">
+                    <button id="playPauseBtn" class="control-btn bouncy">▶️ Mainkan</button>
+                </div>
+                
+                <!-- Interactive Pop-up / Quiz Overlay -->
+                <div id="quizOverlay" class="quiz-overlay" style="display: none;">
+                    <div class="quiz-box bounce-in">
+                        <h2>Hewan apakah yang belalainya panjang?</h2>
+                        <div class="quiz-options">
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">Gajah</button>
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(true)">Gajah 🐘</button>
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">Kucing 🐈</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="video-info">
+                <h3>Petualangan Satwa Liar</h3>
+                <p>Klik tombol mainkan untuk mulai menonton. Nanti akan ada pertanyaan seru lho!</p>
+            </div>
+        </div>
+        
+        <div class="fun-stickers">
+            <div class="sticker bouncy">🐼</div>
+            <div class="sticker bouncy">🦁</div>
+            <div class="sticker bouncy">🦊</div>
+        </div>
+
+        <!-- Custom Alert Modal -->
+        <div id="customAlert" class="custom-alert-overlay" style="display: none;">
+            <div class="custom-alert-box bounce-in">
+                <div id="customAlertIcon" class="custom-alert-icon bouncy">🎉</div>
+                <div id="customAlertMessage" class="custom-alert-message">Pesan</div>
+                <button class="custom-alert-btn bouncy" onclick="closeCustomAlert()">Oke!</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const video = document.getElementById('learningVideo');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const quizOverlay = document.getElementById('quizOverlay');
+        let quizShown = false;
+
+        playPauseBtn.addEventListener('click', () => {
+            if (video.paused) {
+                video.play();
+                playPauseBtn.innerHTML = '⏸️ Jeda';
+            } else {
+                video.pause();
+                playPauseBtn.innerHTML = '▶️ Mainkan';
+            }
+        });
+
+        // Show quiz at 5 seconds
+        video.addEventListener('timeupdate', () => {
+            if (video.currentTime >= 5 && !quizShown) {
+                video.pause();
+                quizOverlay.style.display = 'flex';
+                quizShown = true;
+                playPauseBtn.style.display = 'none';
+            }
+        });
+
+        function showCustomAlert(message, icon) {
+            document.getElementById('customAlertMessage').innerText = message;
+            document.getElementById('customAlertIcon').innerText = icon;
+            document.getElementById('customAlert').style.display = 'flex';
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('customAlert').style.display = 'none';
+        }
+
+        function answerQuiz(isCorrect) {
+            if (isCorrect) {
+                showCustomAlert('Yey! Jawabanmu Benar! Kamu dapat 10 Poin!', '🎉');
+                // Add points via API
+                fetch('/add_point', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ points: 10 })
+                }).then(res => res.json()).then(data => {
+                    if(data.success) {
+                        document.getElementById('pointsValue').innerText = data.new_points;
+                    }
+                });
+            } else {
+                showCustomAlert('Yah, kurang tepat. Coba lagi ya!', '🌟');
+            }
+            quizOverlay.style.display = 'none';
+            playPauseBtn.style.display = 'inline-block';
+            video.play();
+            playPauseBtn.innerHTML = '⏸️ Jeda';
+        }
+    </script>
+</body>
+</html>

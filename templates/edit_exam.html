@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Soal Ujian: {{ exam.title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        .edit-container { max-width: 800px; margin: 30px auto; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif; }
+    </style>
+</head>
+<body style="background: linear-gradient(120deg, #f6d365 0%, #fda085 100%);">
+    <nav class="navbar glass-panel">
+        <div class="nav-brand">📚 Edit Ujian</div>
+        <div class="nav-user">
+            <a href="{{ url_for('pengajar_dashboard') }}" class="btn-logout" style="background:var(--secondary-color);">Kembali ke Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="edit-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" style="margin-bottom:20px;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h2>Buat Soal Baru untuk: {{ exam.title }}</h2>
+            <form action="{{ url_for('add_question', exam_id=exam.id) }}" method="POST">
+                <div class="form-group">
+                    <label>Pertanyaan</label>
+                    <textarea name="question_text" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Pilihan A</label>
+                    <input type="text" name="option_a" required>
+                </div>
+                <div class="form-group">
+                    <label>Pilihan B</label>
+                    <input type="text" name="option_b" required>
+                </div>
+                <div class="form-group">
+                    <label>Pilihan C</label>
+                    <input type="text" name="option_c" required>
+                </div>
+                <div class="form-group">
+                    <label>Pilihan D</label>
+                    <input type="text" name="option_d" required>
+                </div>
+                <div class="form-group">
+                    <label>Kunci Jawaban Benar</label>
+                    <select name="correct_option" required>
+                        <option value="a">A</option>
+                        <option value="b">B</option>
+                        <option value="c">C</option>
+                        <option value="d">D</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%; border-radius:8px;">Simpan Soal</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Daftar Soal Saat Ini ({{ questions|length }} Soal)</h2>
+            {% for q in questions %}
+            <div style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px;">
+                <p><strong>Soal {{ loop.index }}:</strong> {{ q.question_text }}</p>
+                <ul style="list-style-type: lower-alpha; margin-left: 20px;">
+                    <li {% if q.correct_option == 'a' %}style="color:green; font-weight:bold;"{% endif %}>{{ q.option_a }}</li>
+                    <li {% if q.correct_option == 'b' %}style="color:green; font-weight:bold;"{% endif %}>{{ q.option_b }}</li>
+                    <li {% if q.correct_option == 'c' %}style="color:green; font-weight:bold;"{% endif %}>{{ q.option_c }}</li>
+                    <li {% if q.correct_option == 'd' %}style="color:green; font-weight:bold;"{% endif %}>{{ q.option_d }}</li>
+                </ul>
+            </div>
+            {% else %}
+            <p>Belum ada soal.</p>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

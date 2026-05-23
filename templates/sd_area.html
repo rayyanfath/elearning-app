@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Area Sekolah Dasar 📚</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body class="sd-body">
+    <nav class="navbar glass-panel">
+        <a href="{{ url_for('dashboard') }}" class="btn-back">⬅️ Kembali</a>
+        <div class="nav-brand">Akademi Penjelajah SD 🚀</div>
+        <div class="nav-user">
+            <span class="points-badge" id="pointsDisplay">⭐ Poin: <span id="pointsValue">{{ session.get('points', 0) }}</span> / 100 🏆</span>
+            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color); margin-left:10px;">Profil</a>
+        </div>
+    </nav>
+
+    <main class="learning-container">
+        <div class="sd-header">
+            <h1 class="bounce-text">Misi Belajar Hari Ini</h1>
+            <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 25%;"></div>
+            </div>
+            <p>Selesaikan video untuk meningkatkan rank kamu!</p>
+        </div>
+        
+        <div class="video-section glass-panel">
+            <div class="video-player-container" id="videoContainer">
+                <video id="learningVideo" poster="https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80">
+                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                    Browser kamu tidak mendukung video.
+                </video>
+                <div class="video-controls">
+                    <button id="playPauseBtn" class="control-btn bouncy">▶️ Mulai Misi</button>
+                </div>
+                
+                <!-- Interactive Pop-up / Quiz Overlay -->
+                <div id="quizOverlay" class="quiz-overlay" style="display: none;">
+                    <div class="quiz-box bounce-in">
+                        <h2>Berapakah hasil dari 5 + 7 ?</h2>
+                        <div class="quiz-options">
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">10</button>
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(true)">12</button>
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">15</button>
+                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">13</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="video-info">
+                <h3>Eksplorasi Tata Surya & Matematika</h3>
+                <p>Tonton materi dengan seksama. Jawab pertanyaan interaktif yang muncul untuk mendapatkan poin EXP!</p>
+            </div>
+        </div>
+
+        <!-- Custom Alert Modal -->
+        <div id="customAlert" class="custom-alert-overlay" style="display: none;">
+            <div class="custom-alert-box bounce-in">
+                <div id="customAlertIcon" class="custom-alert-icon bouncy">🎉</div>
+                <div id="customAlertMessage" class="custom-alert-message">Pesan</div>
+                <button class="custom-alert-btn bouncy" onclick="closeCustomAlert()">Siap Lanjut!</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const video = document.getElementById('learningVideo');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const quizOverlay = document.getElementById('quizOverlay');
+        let quizShown = false;
+
+        playPauseBtn.addEventListener('click', () => {
+            if (video.paused) {
+                video.play();
+                playPauseBtn.innerHTML = '⏸️ Jeda Misi';
+            } else {
+                video.pause();
+                playPauseBtn.innerHTML = '▶️ Lanjut Misi';
+            }
+        });
+
+        video.addEventListener('timeupdate', () => {
+            if (video.currentTime >= 7 && !quizShown) {
+                video.pause();
+                quizOverlay.style.display = 'flex';
+                quizShown = true;
+                playPauseBtn.style.display = 'none';
+            }
+        });
+
+        function showCustomAlert(message, icon) {
+            document.getElementById('customAlertMessage').innerText = message;
+            document.getElementById('customAlertIcon').innerText = icon;
+            document.getElementById('customAlert').style.display = 'flex';
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('customAlert').style.display = 'none';
+        }
+
+        function answerQuiz(isCorrect) {
+            if (isCorrect) {
+                showCustomAlert('Kerja Bagus! Jawaban Tepat. (+15 Poin)', '🏆');
+                fetch('/add_point', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ points: 15 })
+                }).then(res => res.json()).then(data => {
+                    if(data.success) {
+                        document.getElementById('pointsValue').innerText = data.new_points;
+                        // Update progress bar
+                        let progress = Math.min((data.new_points / 100) * 100, 100);
+                        document.querySelector('.progress-bar').style.width = progress + '%';
+                    }
+                });
+            } else {
+                showCustomAlert('Jawaban kurang tepat. Jangan menyerah, coba teliti lagi nanti!', '💪');
+            }
+            quizOverlay.style.display = 'none';
+            playPauseBtn.style.display = 'inline-block';
+            video.play();
+            playPauseBtn.innerHTML = '⏸️ Jeda Misi';
+        }
+    </script>
+</body>
+</html>
