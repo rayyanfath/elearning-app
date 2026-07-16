@@ -1,8 +1,1 @@
-[build]
-  command = "pip install -r requirements.txt"
-  publish = "static"
-
-[[redirects]]
-  from = "/*"
-  to = "/.netlify/functions/api"
-  status = 200
+{"data":"W2J1aWxkXQogIGNvbW1hbmQgPSAicGlwIGluc3RhbGwgLXIgcmVxdWlyZW1lbnRzLnR4dCIKICBwdWJsaXNoID0gInN0YXRpYyIKCltbcmVkaXJlY3RzXV0KICBmcm9tID0gIi8qIgogIHRvID0gIi8ubmV0bGlmeS9mdW5jdGlvbnMvYXBpIgogIHN0YXR1cyA9IDIwMAo="}

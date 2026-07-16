@@ -1,10 +1,1 @@
-from serverless_wsgi import handle_request
-import sys
-import os
-
-# Arahkan ke folder app.py utama
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-from app import app
-
-def handler(event, context):
-    return handle_request(app, event, context)
+{"data":"ZnJvbSBzZXJ2ZXJsZXNzX3dzZ2kgaW1wb3J0IGhhbmRsZV9yZXF1ZXN0CmltcG9ydCBzeXMKaW1wb3J0IG9zCgojIEFyYWhrYW4ga2UgZm9sZGVyIGFwcC5weSB1dGFtYQpzeXMucGF0aC5pbnNlcnQoMCwgb3MucGF0aC5hYnNwYXRoKG9zLnBhdGguam9pbihvcy5wYXRoLmRpcm5hbWUoX19maWxlX18pLCAnLi4nKSkpCmZyb20gYXBwIGltcG9ydCBhcHAKCmRlZiBoYW5kbGVyKGV2ZW50LCBjb250ZXh0KToKICAgIHJldHVybiBoYW5kbGVfcmVxdWVzdChhcHAsIGV2ZW50LCBjb250ZXh0KQo="}

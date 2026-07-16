@@ -1,4 +1,4 @@
-// Helper function for login/register toggle
+
 function showForm(formType) {
     const loginForm = document.getElementById('form-login');
     const registerForm = document.getElementById('form-register');
@@ -18,7 +18,7 @@ function showForm(formType) {
     }
 }
 
-// Add simple micro-animations for stickers in TK Area
+
 document.addEventListener('DOMContentLoaded', () => {
     const stickers = document.querySelectorAll('.sticker');
     stickers.forEach(sticker => {
