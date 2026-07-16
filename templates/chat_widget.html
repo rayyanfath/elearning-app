@@ -1,0 +1,240 @@
+<style>
+.chat-widget {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    font-family: 'Nunito', sans-serif;
+}
+.chat-btn {
+    background: var(--primary-color, #4a69bd);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.3s;
+}
+.chat-btn:hover {
+    transform: scale(1.1);
+}
+.chat-window {
+    display: none;
+    position: absolute;
+    bottom: 80px;
+    right: 0;
+    width: 350px;
+    height: 450px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    flex-direction: column;
+    overflow: hidden;
+}
+.chat-header {
+    background: var(--primary-color, #4a69bd);
+    color: white;
+    padding: 15px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.chat-close {
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+}
+.chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: #f8f9fa;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.msg-bubble {
+    max-width: 80%;
+    padding: 10px 15px;
+    border-radius: 15px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+.msg-out {
+    background: var(--primary-color, #4a69bd);
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 5px;
+}
+.msg-in {
+    background: white;
+    color: #333;
+    align-self: flex-start;
+    border-bottom-left-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    border: 1px solid #eee;
+}
+.msg-ai {
+    background: #e8f4fd;
+    border: 1px solid #b8daff;
+}
+.msg-meta {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    margin-top: 5px;
+    text-align: right;
+}
+.msg-in .msg-meta {
+    text-align: left;
+}
+.chat-input {
+    display: flex;
+    padding: 10px;
+    background: white;
+    border-top: 1px solid #eee;
+}
+.chat-input input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    outline: none;
+}
+.chat-input button {
+    background: var(--secondary-color, #f6b93b);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    margin-left: 10px;
+    cursor: pointer;
+    font-weight: bold;
+}
+</style>
+
+<div class="chat-widget">
+    <button class="chat-btn" onclick="toggleChat()">💬</button>
+    <div class="chat-window" id="chatWindow">
+        <div class="chat-header">
+            <span>Bantuan & Chat Guru</span>
+            <button class="chat-close" onclick="toggleChat()">✖</button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg-bubble msg-in msg-ai">
+                Halo {{ session.get('username') }}! 👋 Ada yang bisa dibantu?
+            </div>
+        </div>
+        <div class="chat-input">
+            <input type="text" id="chatMsgInput" placeholder="Ketik pesan..." onkeypress="if(event.key === 'Enter') sendChat()">
+            <button onclick="sendChat()">➤</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chatStudentId = {{ session.get('user_id', 0) }};
+    
+    function toggleChat() {
+        const win = document.getElementById('chatWindow');
+        if (win.style.display === 'flex') {
+            win.style.display = 'none';
+        } else {
+            win.style.display = 'flex';
+            loadChatMessages();
+        }
+    }
+    
+    let displayedWidgetMessages = 0;
+    function loadChatMessages() {
+        if (!chatStudentId) return;
+        
+        fetch('/api/chat/messages/' + chatStudentId + '?t=' + Date.now(), { cache: 'no-store' })
+            .then(r => r.json())
+            .then(msgs => {
+                const container = document.getElementById('chatMessages');
+                
+                if (displayedWidgetMessages === 0 && msgs.length >= 0) {
+                    let welcomeMsg = '';
+                    if (container.firstElementChild && container.firstElementChild.classList.contains('msg-ai')) {
+                        welcomeMsg = container.firstElementChild.outerHTML;
+                    } else {
+                        welcomeMsg = `<div class="msg-bubble msg-in msg-ai">Halo! 👋 Ada yang bisa dibantu?</div>`;
+                    }
+                    let html = welcomeMsg;
+                    msgs.forEach(m => {
+                        const isMe = (m.sender_role === 'murid');
+                        let divClass = 'msg-bubble ' + (isMe ? 'msg-out' : 'msg-in');
+                        if (m.is_ai) divClass += ' msg-ai';
+                        let senderLabel = '';
+                        if (!isMe) senderLabel = m.is_ai ? '<strong>🤖 AI Asisten</strong><br>' : `<strong>👨‍🏫 ${m.sender_name}</strong><br>`;
+                        html += `<div class="${divClass}">${senderLabel}${m.message}<div class="msg-meta">${formatChatTime(m.created_at)}</div></div>`;
+                    });
+                    container.innerHTML = html;
+                    displayedWidgetMessages = msgs.length;
+                    container.scrollTop = container.scrollHeight;
+                } else if (msgs.length > displayedWidgetMessages) {
+                    let isScrolledToBottom = container.scrollHeight - container.clientHeight <= container.scrollTop + 1;
+                    const newMsgs = msgs.slice(displayedWidgetMessages);
+                    newMsgs.forEach(m => {
+                        const isMe = (m.sender_role === 'murid');
+                        const div = document.createElement('div');
+                        div.className = 'msg-bubble ' + (isMe ? 'msg-out' : 'msg-in');
+                        if (m.is_ai) div.className += ' msg-ai';
+                        let senderLabel = '';
+                        if (!isMe) senderLabel = m.is_ai ? '<strong>🤖 AI Asisten</strong><br>' : `<strong>👨‍🏫 ${m.sender_name}</strong><br>`;
+                        div.innerHTML = `${senderLabel}${m.message}<div class="msg-meta">${formatChatTime(m.created_at)}</div>`;
+                        container.appendChild(div);
+                    });
+                    displayedWidgetMessages = msgs.length;
+                    if (isScrolledToBottom || document.activeElement === document.getElementById('chatMsgInput')) {
+                        container.scrollTop = container.scrollHeight;
+                    }
+                }
+            });
+    }
+    
+    function sendChat() {
+        const input = document.getElementById('chatMsgInput');
+        const msg = input.value.trim();
+        if (!msg || !chatStudentId) return;
+        
+        input.value = '';
+        
+        fetch('/api/chat/send', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                message: msg,
+                student_id: chatStudentId
+            })
+        }).then(r => r.json()).then(res => {
+            if (res.success) {
+                loadChatMessages();
+                setTimeout(loadChatMessages, 1500); 
+            }
+        });
+    }
+    
+    function formatChatTime(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    
+    setInterval(() => {
+        const win = document.getElementById('chatWindow');
+        if (win.style.display === 'flex') {
+            loadChatMessages();
+        }
+    }, 1000);
+</script>

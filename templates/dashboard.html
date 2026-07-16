@@ -3,168 +3,793 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - E-Learning Ceria</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}?v=2">
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <title>Dashboard Belajar - Modern</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <!-- Font Inter untuk kesan profesional & modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ====================
+           WARNA & VARIABEL
+        ==================== */
+        :root {
+            --primary: #4F46E5;       /* Indigo */
+            --primary-hover: #4338ca;
+            --secondary: #0EA5E9;     /* Sky blue */
+            --accent: #14B8A6;        /* Teal */
+            --warning: #FACC15;       /* Yellow */
+            --bg-main: #F8FAFC;       /* Slate 50 */
+            --bg-card: #FFFFFF;
+            --text-main: #0F172A;     /* Slate 900 */
+            --text-muted: #64748B;    /* Slate 500 */
+            --border-color: #E2E8F0;  /* Slate 200 */
+            --sidebar-w: 250px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-main); 
+            color: var(--text-main); 
+            display: flex; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+        }
+
+        /* ====================
+           SIDEBAR MODERN
+        ==================== */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column;
+            padding: 30px 0; position: fixed; top: 0; bottom: 0; left: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 25px 30px;
+            margin-bottom: 10px;
+        }
+        .sidebar-avatar {
+            width: 70px; height: 70px; border-radius: 50%;
+            background: #f4e8ff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; overflow: hidden; flex-shrink: 0;
+        }
+        .sidebar-avatar img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .sidebar-user-details { display: flex; flex-direction: column; align-items: flex-start; }
+        .sidebar-user-name { font-weight: 800; font-size: 1.1rem; color: #1a252f; margin-bottom: 4px; }
+        .sidebar-user-role {
+            display: inline-block; background: #e6f7ef; color: #27ae60;
+            padding: 3px 14px; border-radius: 12px; font-size: 0.78rem; font-weight: 800;
+        }
+        .nav-menu {
+            display: flex; flex-direction: column; gap: 4px;
+            padding: 0 15px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 15px;
+            padding: 14px 20px; color: #5c6c7b;
+            text-decoration: none; font-weight: 700; font-size: 0.95rem;
+            transition: 0.2s; border-radius: 12px;
+        }
+        .nav-item:hover {
+            color: var(--primary); background: #faf8ff;
+        }
+        .nav-item.active {
+            color: var(--primary); background: #f4e8ff;
+        }
+        .nav-item i {
+            font-size: 1.1rem; width: 25px; text-align: center;
+        }
+        .nav-divider {
+            height: 1px; background: #e1e8ed; margin: 25px 15px 8px;
+        }
+
+        /* ====================
+           MAIN LAYOUT
+        ==================== */
+        .main-content {
+            margin-left: var(--sidebar-w); flex: 1; padding: 30px 40px; 
+            max-width: 1500px; width: 100%;
+        }
+
+        /* ====================
+           HEADER & QUICK ACTION
+        ==================== */
+        .header-section {
+            background: var(--bg-card); border-radius: 20px; padding: 30px; 
+            border: 1px solid var(--border-color); margin-bottom: 30px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); 
+            position: relative; overflow: hidden;
+        }
+        .header-bg-decor { 
+            position: absolute; right: 0; top: 0; width: 400px; height: 100%; 
+            background: linear-gradient(135deg, rgba(79,70,229,0.05), rgba(14,165,233,0.08)); 
+            border-radius: 100% 0 0 100%; z-index: 0; pointer-events: none;
+        }
+        .header-content { 
+            position: relative; z-index: 1; display: flex; 
+            justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;
+        }
+        .greeting h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; color: var(--text-main); }
+        .greeting p { color: var(--text-muted); font-size: 15px; margin-bottom: 25px; }
+        
+        .stats-row { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 25px; }
+        .stat-badge { 
+            display: flex; align-items: center; gap: 8px; 
+            background: var(--bg-main); padding: 8px 16px; 
+            border-radius: 30px; font-weight: 600; font-size: 14px; 
+            border: 1px solid var(--border-color); 
+        }
+        .stat-badge.streak { color: #EA580C; background: #FFF7ED; border-color: #FFEDD5; }
+        .stat-badge.exp { color: var(--primary); background: #EEF2FF; border-color: #E0E7FF; }
+        .stat-badge.target { color: var(--accent); background: #F0FDFA; border-color: #CCFBF1; }
+
+        /* BUTTONS */
+        .btn-primary { 
+            background: var(--primary); color: white; border: none; 
+            padding: 12px 24px; border-radius: 10px; font-weight: 600; 
+            font-size: 14px; cursor: pointer; transition: 0.2s; 
+            display: inline-flex; align-items: center; gap: 8px; text-decoration: none; 
+            box-shadow: 0 4px 10px rgba(79,70,229,0.2);
+        }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+        
+        .btn-outline { 
+            background: white; color: var(--text-main); 
+            border: 1px solid var(--border-color); padding: 12px 24px; 
+            border-radius: 10px; font-weight: 600; font-size: 14px; 
+            cursor: pointer; transition: 0.2s; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-outline:hover { background: #F8FAFC; border-color: #CBD5E1; }
+
+        .quick-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        /* ====================
+           TABS JENJANG
+        ==================== */
+        .tabs { 
+            display: flex; gap: 8px; margin-bottom: 25px; 
+            border-bottom: 1px solid var(--border-color); padding-bottom: 15px; 
+            overflow-x: auto;
+        }
+        .tab-btn { 
+            background: none; border: none; font-size: 15px; font-weight: 600; 
+            color: var(--text-muted); padding: 10px 20px; cursor: pointer; 
+            border-radius: 10px; transition: 0.2s; 
+        }
+        .tab-btn:hover { background: var(--bg-main); color: var(--text-main); }
+        .tab-btn.active { background: var(--text-main); color: white; }
+
+        /* ====================
+           GRID DASHBOARD
+        ==================== */
+        .dashboard-grid { 
+            display: grid; grid-template-columns: 2fr 1.2fr 1.2fr; gap: 25px; 
+        }
+        
+        .card { 
+            background: var(--bg-card); border-radius: 20px; padding: 25px; 
+            border: 1px solid var(--border-color); margin-bottom: 25px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card-title { font-size: 18px; font-weight: 700; color: var(--text-main); }
+        
+        /* MATERIAL LIST */
+        .material-list { display: flex; flex-direction: column; gap: 12px; }
+        .material-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 16px 20px; border: 1px solid var(--border-color); 
+            border-radius: 16px; transition: 0.2s; background: var(--bg-card);
+        }
+        .material-item:hover { 
+            border-color: var(--secondary); box-shadow: 0 8px 15px rgba(14,165,233,0.08); 
+            transform: translateY(-2px);
+        }
+        
+        .m-info { display: flex; align-items: center; gap: 18px; }
+        .m-icon { 
+            width: 50px; height: 50px; border-radius: 14px; 
+            display: flex; align-items: center; justify-content: center; font-size: 24px; 
+        }
+        .m-icon.sd { background: #E0E7FF; }
+        .m-icon.tk { background: #FCE7F3; }
+        
+        .m-text h4 { font-size: 16px; font-weight: 600; margin-bottom: 4px; color: var(--text-main); }
+        .m-text p { font-size: 13px; color: var(--text-muted); }
+        
+        .m-progress { display: flex; flex-direction: column; gap: 6px; width: 140px; align-items: flex-end; }
+        .progress-bar { width: 100%; height: 6px; background: var(--bg-main); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+        .m-progress span { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+
+        /* RIGHT SIDEBAR WIDGETS */
+        .task-list { display: flex; flex-direction: column; gap: 15px; }
+        .task-item { display: flex; align-items: flex-start; gap: 12px; }
+        .task-checkbox { 
+            width: 22px; height: 22px; border: 2px solid #CBD5E1; 
+            border-radius: 6px; margin-top: 2px; cursor: pointer; transition: 0.2s;
+        }
+        .task-item.done .task-checkbox { 
+            background: var(--accent); border-color: var(--accent); 
+            display: flex; align-items: center; justify-content: center; 
+        }
+        .task-item.done .task-checkbox::after { content: '✓'; color: white; font-size: 14px; font-weight: bold; }
+        .task-text h5 { font-size: 14px; font-weight: 600; margin-bottom: 2px; color: var(--text-main); }
+        .task-text p { font-size: 13px; color: var(--text-muted); }
+
+        .ai-recs { display: flex; flex-direction: column; gap: 10px; }
+        .ai-rec-item { 
+            background: #F0F9FF; border: 1px solid #BAE6FD; padding: 14px 16px; 
+            border-radius: 12px; font-size: 14px; font-weight: 500; color: #0369A1; 
+            display: flex; align-items: center; gap: 10px; cursor: pointer; transition: 0.2s; 
+        }
+        .ai-rec-item:hover { background: #E0F2FE; transform: translateX(5px); }
+
+        .achievement-badge { 
+            text-align: center; padding: 25px 20px; 
+            background: linear-gradient(135deg, #FFFBEB, #FEF3C7); 
+            border: 1px solid #FDE68A; border-radius: 16px; 
+        }
+        .a-icon { font-size: 45px; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1)); }
+        .a-title { font-size: 16px; font-weight: 700; color: #92400E; margin-bottom: 6px; }
+        .a-desc { font-size: 13px; color: #B45309; line-height: 1.4; }
+
+        /* TAB LOGIC */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ALERT STYLES */
+        .alert-box {
+            padding: 15px 20px; border-radius: 12px; margin-bottom: 20px;
+            font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px;
+        }
+        .alert-success { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+
+        .hamburger-btn {
+            display: none; background: none; border: none; font-size: 24px; color: var(--text-main);
+            cursor: pointer; margin-right: 15px;
+        }
+        .sidebar-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 999;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .hamburger-btn { display: inline-block; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .sidebar-overlay.show { display: block; }
+            
+            .main-content { margin-left: 0; padding: 20px; }
+            .header-content { flex-direction: column; align-items: flex-start; }
+            .stats-row { flex-direction: column; width: 100%; }
+            .stat-badge { width: 100%; justify-content: center; }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
 </head>
-<body class="canvas-body">
+<body>
 
-    <!-- Left Sidebar (Canvas Style) -->
-    <nav class="canvas-sidebar">
-        <div class="sidebar-logo">🌟</div>
-        
-        <a href="{{ url_for('dashboard') }}" class="sidebar-item active">
-            <span class="icon">🏠</span>
-            <span class="text">Dashboard</span>
-        </a>
-        <a href="{{ url_for('tk_area') }}" class="sidebar-item">
-            <span class="icon">🎨</span>
-            <span class="text">Kelas TK</span>
-        </a>
-        <a href="{{ url_for('sd_area') }}" class="sidebar-item">
-            <span class="icon">📚</span>
-            <span class="text">Kelas SD</span>
-        </a>
-        <a href="{{ url_for('profile') }}" class="sidebar-item">
-            <span class="icon">👤</span>
-            <span class="text">Profilku</span>
-        </a>
-        <a href="{{ url_for('logout') }}" class="sidebar-item" style="margin-top: auto; margin-bottom: 20px;">
-            <span class="icon">🚪</span>
-            <span class="text">Keluar</span>
-        </a>
-    </nav>
-
-    <!-- Main Wrapper -->
-    <div class="canvas-wrapper">
-        
-        <!-- Top Notification Banner -->
-        <div class="canvas-notification bounce-in">
-            <span class="notif-icon">✨</span>
-            <div class="notif-text">
-                <strong>Halo, {{ username }}!</strong> Siap untuk petualangan belajarmu hari ini? Kumpulkan bintang sebanyak-banyaknya ya!
+    <!-- ====================
+         SIDEBAR
+    ==================== -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <aside class="sidebar" id="mobile-sidebar">
+        <div class="sidebar-user">
+            <div class="sidebar-avatar">
+                {% if user and user.profile_pic %}
+                    <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) }}" alt="Foto">
+                {% else %}
+                    🎓
+                {% endif %}
+            </div>
+            <div class="sidebar-user-details">
+                <div class="sidebar-user-name">{{ session.get('username', 'User') }}</div>
+                <div class="sidebar-user-role">{{ session.get('role', 'murid') | capitalize }}</div>
             </div>
         </div>
 
-        <!-- Header -->
-        <header class="canvas-header">
-            <h1>Dashboard Belajar</h1>
-            <div class="points-badge" style="font-size: 1.2rem; padding: 10px 20px;">
-                ⭐ Poin EXP: {{ points }}
+        <nav class="nav-menu">
+            <a href="{{ url_for('dashboard') }}" class="nav-item active"><i class="fa-solid fa-house"></i> Dashboard</a>
+            
+            {% if session.get('tingkat') == 'sd' or session.get('role') != 'murid' %}
+            <a href="{{ url_for('sd_area') }}" class="nav-item"><i class="fa-solid fa-book"></i> Kelas SD</a>
+            {% endif %}
+            
+            {% if session.get('tingkat') == 'tk' or session.get('role') != 'murid' %}
+            <a href="{{ url_for('tk_area') }}" class="nav-item"><i class="fa-solid fa-palette"></i> Kelas TK</a>
+            {% endif %}
+
+            <a href="{{ url_for('tugas') }}" class="nav-item"><i class="fa-solid fa-list-check"></i> Tugas</a>
+            <a href="{{ url_for('pencapaian') }}" class="nav-item"><i class="fa-solid fa-trophy"></i> Pencapaian</a>
+            <a href="{{ url_for('profile') }}" class="nav-item"><i class="fa-solid fa-user"></i> Pengaturan Profil</a>
+            
+            <div class="nav-divider"></div>
+            
+            <a href="javascript:void(0)" onclick="toggleChat()" class="nav-item"><i class="fa-regular fa-circle-question"></i> Bantuan</a>
+            <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')"  class="nav-item" style="color:#e74c3c;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar</a>
+        </nav>
+        
+        <div style="margin-top: auto; padding: 20px; text-align: center;">
+            <img src="{{ url_for('static', filename='logo_login.webp') }}" alt="E-Learning Logo" style="max-width: 150px; opacity: 0.8;">
+        </div>
+    </aside>
+
+    <!-- ====================
+         MAIN CONTENT
+    ==================== -->
+    <main class="main-content">
+
+        <!-- ALERTS (Flashed Messages) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div>
+                {% for category, message in messages %}
+                    <div class="alert-box alert-{{ category if category == 'success' else 'success' }}">
+                        <span>✨</span> {{ message }}
+                    </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- HEADER -->
+        <section class="header-section">
+            <div class="header-bg-decor"></div>
+            <div class="header-content">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; width: 100%; flex-wrap: wrap; gap: 15px;">
+                    <div class="greeting" style="display: flex; align-items: center;">
+                        <button class="hamburger-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+                        <div>
+                            <h1>Halo, {{ username }} 👋</h1>
+                            <p>Lanjutkan perjalanan belajarmu hari ini</p>
+                        </div>
+                    </div>
+                </div>
+                    
+                    <div class="stats-row" style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;">
+                        <div class="stat-badge streak">🔥 Streak 5 Hari</div>
+                        <div class="stat-badge exp">⭐ EXP {{ points }}</div>
+                        <div class="stat-badge target">🎯 Target 2 Materi</div>
+                        <div class="stat-badge clock-badge" style="background: var(--bg-main); border: 1px solid var(--border-color); color: var(--primary); font-variant-numeric: tabular-nums;">
+                            <i class="fa-regular fa-clock"></i>
+                            <span id="realtimeDate" style="font-weight: 600;"></span>
+                            <span id="realtimeClock" style="font-weight: 800; margin-left: 4px;"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-actions">
+                        {% if session.get('tingkat') == 'sd' %}
+                        <a href="{{ url_for('sd_area') }}" class="btn-primary">▶ Lanjut Belajar</a>
+                        {% elif session.get('tingkat') == 'tk' %}
+                        <a href="{{ url_for('tk_area') }}" class="btn-primary">▶ Lanjut Belajar</a>
+                        {% else %}
+                        <a href="#" class="btn-primary">▶ Lanjut Belajar</a>
+                        {% endif %}
+                        <!-- Absensi Action -->
+                        <form action="{{ url_for('mark_attendance') }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn-outline">✅ Absensi</button>
+                        </form>
+                        <a href="{{ url_for('profile') }}" class="btn-outline">
+                            🏆 Lihat Pencapaian
+                        </a>
+                    </div>
+                </div>
             </div>
-        </header>
+        </section>
 
-        <!-- Main Grid Layout -->
-        <main class="canvas-main-grid">
+        <!-- TABS JENJANG -->
+        <div class="tabs">
+            {% if session.get('role') != 'murid' %}
+            <button class="tab-btn" onclick="openTab('tab-semua')">Semua</button>
+            {% endif %}
             
-            <!-- Left Area: Course Cards & Flash Messages -->
-            <section class="canvas-content">
-                
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }} bounce-in">{{ message }}</div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
+            {% if session.get('tingkat') == 'sd' or session.get('role') != 'murid' %}
+            <button class="tab-btn {% if session.get('tingkat') == 'sd' %}active{% endif %}" onclick="openTab('tab-sd')">SD</button>
+            {% endif %}
+            
+            {% if session.get('tingkat') == 'tk' or session.get('role') != 'murid' %}
+            <button class="tab-btn {% if session.get('tingkat') == 'tk' %}active{% endif %}" onclick="openTab('tab-tk')">TK</button>
+            {% endif %}
+            
+            {% if session.get('tingkat') == 'smp' or session.get('role') != 'murid' %}
+            <button class="tab-btn {% if session.get('tingkat') == 'smp' %}active{% endif %}" onclick="openTab('tab-smp')">SMP</button>
+            {% endif %}
+            
+            {% if session.get('tingkat') == 'sma' or session.get('role') != 'murid' %}
+            <button class="tab-btn {% if session.get('tingkat') == 'sma' %}active{% endif %}" onclick="openTab('tab-sma')">SMA</button>
+            {% endif %}
+        </div>
 
-                <h2 style="color: #2c3e50; font-family: 'Fredoka', sans-serif;">Pilih Kelasmu:</h2>
-                
-                <div class="course-cards">
-                    <!-- TK Area Container -->
-                    <div class="course-section">
-                        <!-- TK Course Card -->
-                        <a href="{{ url_for('tk_area') }}" class="course-card">
-                            <div class="card-image" style="background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 100%);">
-                                <div class="card-big-icon bouncy">🎨</div>
-                            </div>
-                            <div class="card-details">
-                                <h3>Taman Kanak-Kanak</h3>
-                                <p>Bermain warna, bentuk, dan cerita yang menyenangkan!</p>
-                                <div class="card-footer">
-                                    <span>🧸</span><span>🖍️</span><span>🎵</span>
-                                </div>
-                            </div>
-                        </a>
-                        <!-- TK To-Do List -->
-                        <div class="todo-list" style="margin-top: 15px;">
-                            {% for a in tk_assignments %}
-                            <div class="todo-item">
-                                <span class="todo-icon">📝</span>
-                                <div class="todo-info">
-                                    <strong>{{ a.title }}</strong><span>Tugas TK</span>
-                                </div>
-                            </div>
-                            {% endfor %}
-                            {% for e in tk_exams %}
-                            <div class="todo-item exam-item">
-                                <span class="todo-icon">🚀</span>
-                                <div class="todo-info">
-                                    <strong>{{ e.title }}</strong><span>Ujian TK ({{ e.duration }} menit)</span>
-                                </div>
-                                <a href="{{ url_for('exam_room', exam_id=e.id) }}" class="btn-start">Mulai</a>
-                            </div>
-                            {% endfor %}
+        <div class="dashboard-grid">
+            
+            <!-- LEFT AREA (Materi & Progress) -->
+            <div>
+                <!-- TAB CONTENT: SD -->
+                {% if session.get('tingkat') == 'sd' or session.get('role') != 'murid' %}
+                <div id="tab-sd" class="tab-content {% if session.get('tingkat') == 'sd' %}active{% endif %}">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Materi Terakhir (SD)</h2>
                         </div>
-                    </div>
-
-                    <!-- SD Area Container -->
-                    <div class="course-section">
-                        <!-- SD Course Card -->
-                        <a href="{{ url_for('sd_area') }}" class="course-card">
-                            <div class="card-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                                <div class="card-big-icon bouncy">📚</div>
-                            </div>
-                            <div class="card-details">
-                                <h3>Sekolah Dasar</h3>
-                                <p>Belajar sains, matematika, dan pengetahuan seru!</p>
-                                <div class="card-footer">
-                                    <span>🔬</span><span>📐</span><span>🌍</span>
+                        <div class="material-list">
+                            <!-- Dummy IPA Card -->
+                            <div class="material-item">
+                                <div class="m-info">
+                                    <div class="m-icon sd">🌍</div>
+                                    <div class="m-text">
+                                        <h4>Ilmu Pengetahuan Alam (IPA)</h4>
+                                        <p>Bab 3: Sistem Tata Surya • Terakhir dipelajari 15 menit lalu</p>
+                                    </div>
+                                </div>
+                                <div class="m-progress">
+                                    <span>72%</span>
+                                    <div class="progress-bar"><div class="progress-fill" style="width: 72%;"></div></div>
                                 </div>
                             </div>
-                        </a>
-                        <!-- SD To-Do List -->
-                        <div class="todo-list" style="margin-top: 15px;">
+
+                            <!-- Backend Tasks SD -->
                             {% for a in sd_assignments %}
-                            <div class="todo-item">
-                                <span class="todo-icon">📝</span>
-                                <div class="todo-info">
-                                    <strong>{{ a.title }}</strong><span>Tugas SD</span>
+                            <div class="material-item">
+                                <div class="m-info">
+                                    <div class="m-icon sd" style="background:#E2E8F0;">📝</div>
+                                    <div class="m-text">
+                                        <h4>{{ a.title }}</h4>
+                                        <p>Tugas SD • {{ a.description }}</p>
+                                    </div>
                                 </div>
+                                <a href="{{ url_for('sd_area') }}" class="btn-outline" style="padding: 8px 16px;">Buka</a>
                             </div>
                             {% endfor %}
+
+                            <!-- Backend Exams SD -->
                             {% for e in sd_exams %}
-                            <div class="todo-item exam-item">
-                                <span class="todo-icon">🚀</span>
-                                <div class="todo-info">
-                                    <strong>{{ e.title }}</strong><span>Ujian SD ({{ e.duration }} menit)</span>
+                            <div class="material-item">
+                                <div class="m-info">
+                                    <div class="m-icon sd" style="background:#FEF3C7;">🚀</div>
+                                    <div class="m-text">
+                                        <h4>{{ e.title }}</h4>
+                                        <p>Ujian SD ({{ e.duration }} menit)</p>
+                                    </div>
                                 </div>
-                                <a href="{{ url_for('exam_room', exam_id=e.id) }}" class="btn-start">Mulai</a>
+                                <a href="{{ url_for('exam_room', exam_id=e.id) }}" class="btn-primary" style="padding: 8px 16px;">Mulai Ujian</a>
                             </div>
                             {% endfor %}
                         </div>
                     </div>
                 </div>
-            </section>
+                {% endif %}
 
-            <!-- Right Area: To Do & Feedback -->
-            <aside class="canvas-right-sidebar">
-                
-                <h2 style="margin-top: 10px;">📅 Aktivitas Hari Ini</h2>
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <p style="color: #7f8c8d; font-size: 0.95rem;">Jangan lupa absen agar kamu dapat poin EXP tambahan!</p>
+                <!-- TAB CONTENT: TK -->
+                {% if session.get('tingkat') == 'tk' or session.get('role') != 'murid' %}
+                <div id="tab-tk" class="tab-content {% if session.get('tingkat') == 'tk' %}active{% endif %}">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Materi Taman Kanak-Kanak</h2>
+                        </div>
+                        <div class="material-list">
+                            <div class="material-item">
+                                <div class="m-info">
+                                    <div class="m-icon tk">🎨</div>
+                                    <div class="m-text">
+                                        <h4>Bermain & Belajar TK</h4>
+                                        <p>Mengenal warna, bentuk, dan hewan yang menyenangkan!</p>
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('tk_area') }}" class="btn-primary" style="padding: 8px 16px;">Masuk Kelas</a>
+                            </div>
+                            {% for a in tk_assignments %}
+                            <div class="material-item">
+                                <div class="m-info">
+                                    <div class="m-icon tk" style="background:#F1F5F9;">📝</div>
+                                    <div class="m-text">
+                                        <h4>{{ a.title }}</h4>
+                                        <p>Tugas TK • {{ a.description }}</p>
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('tk_area') }}" class="btn-outline" style="padding: 8px 16px;">Buka</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
-                <form action="{{ url_for('mark_attendance') }}" method="POST" style="margin-top: 15px;">
-                    <button type="submit" class="btn-attendance bouncy">
-                        🖐️ Saya Hadir Hari Ini!
-                    </button>
-                </form>
+                {% endif %}
+                
+                <!-- TAB CONTENT: SEMUA -->
+                {% if session.get('role') != 'murid' %}
+                <div id="tab-semua" class="tab-content active">
+                    <div class="card">
+                        <div class="card-header"><h2 class="card-title">Semua Materi</h2></div>
+                        <p style="color:var(--text-muted); font-size:14px; line-height:1.6;">Silakan pilih jenjang spesifik pada tab di atas untuk melihat detail materi dan tugas yang tersedia.</p>
+                    </div>
+                </div>
+                {% endif %}
 
-            </aside>
+                <!-- TAB CONTENT: SMP & SMA (Placeholder) -->
+                {% if session.get('tingkat') == 'smp' or session.get('role') != 'murid' %}
+                <div id="tab-smp" class="tab-content {% if session.get('tingkat') == 'smp' %}active{% endif %}">
+                    <div class="card">
+                        <div class="card-header"><h2 class="card-title">Materi SMP</h2></div>
+                        <div style="background: #F8FAFC; padding: 30px; border-radius: 12px; text-align: center; border: 1px dashed #CBD5E1;">
+                            <span style="font-size: 30px; margin-bottom:10px; display:block;">🚧</span>
+                            <h4 style="margin-bottom: 5px;">Segera Hadir!</h4>
+                            <p style="color:var(--text-muted); font-size:14px;">Kami sedang menyiapkan materi interaktif terbaik untuk jenjang SMP.</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if session.get('tingkat') == 'sma' or session.get('role') != 'murid' %}
+                <div id="tab-sma" class="tab-content {% if session.get('tingkat') == 'sma' %}active{% endif %}">
+                    <div class="card">
+                        <div class="card-header"><h2 class="card-title">Materi SMA</h2></div>
+                        <div style="background: #F8FAFC; padding: 30px; border-radius: 12px; text-align: center; border: 1px dashed #CBD5E1;">
+                            <span style="font-size: 30px; margin-bottom:10px; display:block;">🎓</span>
+                            <h4 style="margin-bottom: 5px;">Persiapan SMA</h4>
+                            <p style="color:var(--text-muted); font-size:14px;">Materi komprehensif untuk persiapan ujian SMA sedang dikembangkan.</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- AI RECOMMENDATIONS -->
+                <div class="card">
+                    <div class="card-header">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <h2 class="card-title">✨ Rekomendasi Untukmu</h2>
+                            <span style="font-size: 11px; color: var(--primary); font-weight: 700; background: #EEF2FF; padding: 4px 10px; border-radius: 20px;">AI POWERED</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px;">Karena kamu tertarik dengan sains dan alam, coba pelajari ini:</p>
+                    <div class="ai-recs">
+                        <div class="ai-rec-item">🌎 Misteri Terjadinya Gerhana Matahari</div>
+                        <div class="ai-rec-item">🧪 Eksperimen Gaya dan Gerak di Rumah</div>
+                        <div class="ai-rec-item">⚡ Mengenal Energi Listrik Alternatif</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT AREA (Widgets) -->
+            <div>
+                <!-- DAFTAR ULANG WIDGET -->
+                {% if daftar_ulang_active or daftar_ulang %}
+                <div class="card" style="border: 2px solid var(--primary); background: #f8faff;">
+                    <h3 class="card-title" style="font-size: 16px; margin-bottom: 15px; color: var(--primary);">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Daftar Ulang
+                    </h3>
+                    
+                    {% if not daftar_ulang %}
+                        {% set biaya_map = {'tk': 100000, 'sd': 250000, 'smp': 300000, 'sma': 450000} %}
+                        {% set my_tingkat = session.get('tingkat', '') %}
+                        {% set my_biaya = biaya_map.get(my_tingkat, 0) %}
+                        
+                        {% if my_biaya > 0 %}
+                        <p style="font-size: 13px; margin-bottom: 15px; color: var(--text-muted);">
+                            Silakan lakukan pendaftaran ulang untuk tingkat <strong>{{ my_tingkat | upper }}</strong> sebesar <strong>Rp {{ "{:,.0f}".format(my_biaya).replace(',', '.') }}</strong>.
+                        </p>
+                        <div style="background: white; border: 1px dashed var(--primary); padding: 12px; border-radius: 8px; margin-bottom: 15px;">
+                            <p style="font-size: 12px; font-weight: 700; color: var(--text-dark); margin-bottom: 5px;">💳 Rekening Pembayaran:</p>
+                            <p style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 5px;">BNI Virtual Account: 988 1234 5678</p>
+                            <p style="font-size: 12px; color: var(--text-muted);">a.n. Beacon E-Learning</p>
+                        </div>
+                        
+                        {% if daftar_ulang_deadline %}
+                        <div style="background: #FFF1F2; border: 1px solid #FFE4E6; padding: 10px; border-radius: 8px; margin-bottom: 15px;">
+                            <p id="deadlineCountdown" data-deadline="{{ daftar_ulang_deadline }}" style="font-size: 12px; color: #BE123C; margin: 0; font-weight: 600;">
+                                <i class="fa-regular fa-clock"></i> Tenggat Waktu: {{ daftar_ulang_deadline }}
+                            </p>
+                        </div>
+                        {% endif %}
+                        <form action="{{ url_for('daftar_ulang') }}" method="POST" enctype="multipart/form-data">
+                            <div style="margin-bottom: 10px;">
+                                <label style="font-size: 12px; font-weight: 600;">Upload Bukti Transfer:</label>
+                                <input type="file" name="bukti_transfer" accept="image/*" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 8px; margin-top: 5px; font-size: 12px;">
+                            </div>
+                            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 10px;">Kirim Bukti Pembayaran</button>
+                        </form>
+                        {% else %}
+                        <p style="font-size: 13px; color: var(--text-muted);">Tidak ada tagihan daftar ulang saat ini.</p>
+                        {% endif %}
+                    {% elif daftar_ulang.status == 'pending' %}
+                        <div style="background: #FFFBEB; padding: 12px; border-radius: 8px; border: 1px solid #FDE68A;">
+                            <p style="font-size: 13px; color: #92400E; margin: 0; font-weight: 600;">
+                                <i class="fa-solid fa-clock"></i> Menunggu Konfirmasi Admin
+                            </p>
+                            <p style="font-size: 12px; color: #B45309; margin-top: 5px;">Bukti transfer sedang diproses.</p>
+                        </div>
+                    {% elif daftar_ulang.status == 'lunas' %}
+                        <div style="background: #ECFDF5; padding: 12px; border-radius: 8px; border: 1px solid #A7F3D0;">
+                            <p style="font-size: 13px; color: #065F46; margin: 0; font-weight: 600;">
+                                <i class="fa-solid fa-circle-check"></i> Lunas
+                            </p>
+                            <p style="font-size: 12px; color: #047857; margin-top: 5px;">Daftar ulang berhasil dikonfirmasi.</p>
+                        </div>
+                    {% elif daftar_ulang.status == 'ditolak' %}
+                        <div style="background: #FEF2F2; padding: 12px; border-radius: 8px; border: 1px solid #FECACA; margin-bottom: 10px;">
+                            <p style="font-size: 13px; color: #991B1B; margin: 0; font-weight: 600;">
+                                <i class="fa-solid fa-circle-xmark"></i> Ditolak
+                            </p>
+                            <p style="font-size: 12px; color: #B91C1C; margin-top: 5px;">Silakan upload ulang bukti transfer yang valid.</p>
+                        </div>
+                        <form action="{{ url_for('daftar_ulang') }}" method="POST" enctype="multipart/form-data">
+                            <input type="file" name="bukti_transfer" accept="image/*" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; font-size: 12px;">
+                            <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 10px;">Upload Ulang</button>
+                        </form>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- PROGRESS VISUAL GAMIFICATION -->
+                <div class="card">
+                    <h3 class="card-title" style="font-size: 16px; margin-bottom: 20px;">Progress Belajarmu</h3>
+                    <div style="margin-bottom: 8px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600;">
+                        <span>Level 8 Explorer</span>
+                        <span style="color: var(--primary);">82%</span>
+                    </div>
+                    <div class="progress-bar" style="height: 10px; margin-bottom: 12px;">
+                        <div class="progress-fill" style="width: 82%; background: linear-gradient(90deg, var(--secondary), var(--primary));"></div>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-muted);">18 poin lagi menuju level berikutnya! Semangat! 🚀</p>
+                </div>
+            </div>
             
-        </main>
-    </div>
+            <!-- RIGHTMOST AREA (Widgets) -->
+            <div>
+                <!-- UPCOMING TUGAS WIDGET -->
+                <div class="card" style="cursor: pointer; transition: transform 0.2s;" onclick="window.location.href='{{ url_for('tugas') }}'">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3 class="card-title" style="font-size: 16px; margin: 0;">Up coming tugas</h3>
+                        <i class="fa-solid fa-arrow-right" style="color: var(--primary);"></i>
+                    </div>
+                    <div class="task-list">
+                        {% if my_assignments %}
+                            {% for task in my_assignments[:3] %}
+                            <div class="task-item">
+                                <div class="task-checkbox"></div>
+                                <div class="task-text">
+                                    <h5>{{ task.title }}</h5>
+                                    <p>Belum dikerjakan</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% if my_assignments|length > 3 %}
+                            <p style="font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 10px;">+ {{ my_assignments|length - 3 }} tugas lainnya</p>
+                            {% endif %}
+                        {% else %}
+                            <p style="font-size: 13px; color: var(--text-muted); text-align: center;">Tidak ada tugas yang tertunda! 🎉</p>
+                        {% endif %}
+                    </div>
+                </div>
 
-    <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+                <!-- ACHIEVEMENT WIDGET -->
+                <div class="card">
+                    <h3 class="card-title" style="font-size: 16px; margin-bottom: 20px;">Pencapaian Terakhir</h3>
+                    <div class="achievement-badge">
+                        <div class="a-icon">🏆</div>
+                        <div class="a-title">Explorer Lv.8</div>
+                        <div class="a-desc">Disematkan karena kamu rajin belajar berturut-turut!</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- SCRIPT TABS -->
+    <script>
+        function toggleSidebar() {
+            document.getElementById('mobile-sidebar').classList.toggle('show');
+            document.querySelector('.sidebar-overlay').classList.toggle('show');
+        }
+
+        function openTab(tabId) {
+            // Sembunyikan semua tab content
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Hapus status active dari semua tombol tab
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active');
+            });
+            
+            // Tampilkan konten yang dipilih
+            document.getElementById(tabId).classList.add('active');
+            // Tandai tombol yang ditekan sebagai active
+            event.currentTarget.classList.add('active');
+        }
+    </script>
+    {% include 'chat_widget.html' %}
+        <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmLogout(logoutUrl) {
+            Swal.fire({
+                title: 'Yakin Ingin Keluar?',
+                text: "Sesi Anda akan diakhiri dan kembali ke halaman utama.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e74c3c',
+                cancelButtonColor: '#95a5a6',
+                confirmButtonText: 'Ya, Keluar!',
+                cancelButtonText: 'Batal',
+                background: '#ffffff',
+                backdrop: 'rgba(0,0,0,0.4)'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = logoutUrl;
+                }
+            })
+        }
+    </script>
+    <script>
+        // Update real-time clock
+        function updateClock() {
+            const now = new Date();
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+            
+            const dayName = days[now.getDay()];
+            const date = now.getDate();
+            const monthName = months[now.getMonth()];
+            const year = now.getFullYear();
+            
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            
+            const dateEl = document.getElementById('realtimeDate');
+            const clockEl = document.getElementById('realtimeClock');
+            
+            if(dateEl) dateEl.innerText = `${dayName}, ${date} ${monthName} ${year}`;
+            if(clockEl) clockEl.innerText = `${h}:${m}:${s}`;
+            
+            // Deadline countdown
+            const deadlineEl = document.getElementById('deadlineCountdown');
+            if(deadlineEl) {
+                const deadlineStr = deadlineEl.getAttribute('data-deadline');
+                if(deadlineStr) {
+                    const deadline = new Date(deadlineStr).getTime();
+                    const nowTime = now.getTime();
+                    const distance = deadline - nowTime;
+                    
+                    if(distance < 0) {
+                        deadlineEl.innerHTML = '<i class="fa-regular fa-clock"></i> Tenggat Waktu Berakhir';
+                    } else {
+                        const d = Math.floor(distance / (1000 * 60 * 60 * 24));
+                        const h = String(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, '0');
+                        const m = String(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, '0');
+                        const s = String(Math.floor((distance % (1000 * 60)) / 1000)).padStart(2, '0');
+                        deadlineEl.innerHTML = `<i class="fa-regular fa-clock"></i> Sisa Waktu: ${d} Hari ${h}:${m}:${s}`;
+                    }
+                }
+            }
+        }
+        
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
 </body>
 </html>
+
+
+
+
+

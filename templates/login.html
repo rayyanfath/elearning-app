@@ -3,118 +3,861 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>E-Learning Ceria - Login Admin & User</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <title>Beacon E-Learning — Login</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <meta name="description" content="Beacon E-Learning — Platform pembelajaran interaktif untuk semua jenjang pendidikan.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        /* Tambahan kecil agar tombol admin tetap rapi */
-        .form-toggle {
-            display: flex;
-            gap: 10px;
-            justify-content: center;
-            margin-bottom: 25px;
+        /* ============================================
+           RESET & VARIABLES
+        ============================================ */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-left: #6CD3FF;      
+            --bg-right: #042848;     
+            --text-dark: #0f172a;
+            --text-muted: #475569;
+            --text-light: #94a3b8;
+            --white: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.65); 
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --input-bg: rgba(255, 255, 255, 0.7);
+            --input-border: rgba(255, 255, 255, 0.9);
+            --input-focus: #0ea5e9;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .toggle-btn {
-            flex: 1;
-            padding: 10px;
-            font-size: 1.1rem;
+        html, body {
+            height: 100%; font-family: 'Inter', sans-serif; overflow-x: hidden; background: var(--bg-right);
         }
-    </style>
-</head>
-<body class="login-body">
-    <div class="stars"></div>
-    <div class="login-container glass-panel">
-        <h1 class="bounce-text">Selamat Datang di E-Learning Ceria! 🌟</h1>
         
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+        /* ============================================
+           SPLASH SCREEN
+        ============================================ */
+        #splash-screen {
+            position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, var(--bg-left) 0%, var(--bg-right) 100%);
+            transition: opacity 0.9s, transform 0.9s;
+            overflow: hidden;
+        }
+        #splash-screen.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+        
+        .splash-logo {
+            width: 320px;
+            height: auto;
+            opacity: 0; transform: scale(0.5);
+            animation: splashLogoIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.2s;
+            margin-bottom: 24px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .splash-title {
+            font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 800;
+            background: linear-gradient(135deg, #ffffff, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0; transform: translateY(20px); animation: splashTextIn 0.8s forwards 0.4s;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .splash-subtitle {
+            font-size: 1.1rem; color: rgba(255, 255, 255, 0.9); margin-top: 12px; letter-spacing: 2px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .splash-subtitle span {
+            opacity: 0; transform: translateY(14px); display: inline-block;
+            animation: splashTextIn 0.6s forwards;
+        }
+        
+        .splash-subtitle span:nth-child(1) { animation-delay: 1.0s; }
+        .splash-subtitle span:nth-child(2) { animation-delay: 1.4s; }
+        .splash-subtitle span:nth-child(3) { animation-delay: 1.8s; }
+        
+        @keyframes splashLogoIn { to { opacity: 1; transform: scale(1); } }
+        @keyframes splashTextIn { to { opacity: 1; transform: translateY(0); } }
+        
+        /* Splash particles & orbs */
+        .splash-particle {
+            position: absolute; border-radius: 50%; pointer-events: none; opacity: 0;
+            animation: splashParticleFloat linear infinite;
+        }
+        @keyframes splashParticleFloat {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.6; }
+            85% { opacity: 0.6; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        
+        .splash-glow {
+            position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none;
+            animation: glowPulse 4s ease-in-out infinite alternate;
+        }
+        @keyframes glowPulse {
+            0% { transform: scale(1) rotate(0deg); opacity: 0.3; }
+            100% { transform: scale(1.2) rotate(45deg); opacity: 0.6; }
+        }
+        
+        /* ============================================
+           MAIN PAGE & SPLIT LAYOUT
+        ============================================ */
+        .main-page { min-height: 100vh; display: flex; position: relative; background: var(--bg-right); overflow: hidden; }
+        
+        .left-panel {
+            flex: 0 0 50%; background: var(--bg-left); display: flex; justify-content: center; align-items: center; padding: 40px;
+            position: relative; z-index: 2;
+        }
+        
+        /* Wavy SVG divider to mimic the back-to-school illustration */
+        .wave-divider {
+            position: absolute; right: -99px; top: 0; height: 100%; width: 100px; z-index: 3; pointer-events: none;
+        }
+        
+        .right-panel {
+            flex: 0 0 50%; background: var(--bg-right); position: relative; display: flex; justify-content: center; align-items: center; padding: 40px; overflow: hidden;
+        }
+        
+        .illustration-img {
+            width: 100%; max-width: 650px; border-radius: 20px; 
+            animation: float 6s ease-in-out infinite alternate;
+        }
+        
+        @keyframes float { 0% { transform: translateY(0); } 100% { transform: translateY(-15px); } }
+        
+        /* Stars in background */
+        .star { position: absolute; background: #fff; border-radius: 50%; box-shadow: 0 0 8px #fff; }
+        
+        /* ============================================
+           LOGIN CARD
+        ============================================ */
+        .login-card {
+            width: 100%; max-width: 440px; 
+            background: var(--glass-bg); 
+            backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border-radius: var(--radius-xl); padding: 48px 40px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,0.4); 
+            position: relative;
+            opacity: 0; transform: translateX(-40px); animation: cardIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards 3.7s;
+        }
+        
+        /* Animated Dark Blue Border Effect */
+        .login-card::before {
+            content: ''; position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: conic-gradient(from var(--angle), transparent 70%, #1A4B75, #0A3152);
+            border-radius: calc(var(--radius-xl) + 2px);
+            z-index: -1; animation: rotateBorder 3s linear infinite;
+            padding: 2px;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+        
+        @property --angle {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
+        
+        @keyframes rotateBorder {
+            to { --angle: 360deg; }
+        }
+        
+        /* Fallback for browsers without @property support */
+        @supports not (background: paint(something)) {
+            .login-card::before {
+                background: linear-gradient(135deg, #1A4B75, transparent, #0A3152);
+                animation: pulseBorder 2s ease-in-out infinite alternate;
+            }
+            @keyframes pulseBorder {
+                0% { opacity: 0.5; }
+                100% { opacity: 1; box-shadow: 0 0 20px rgba(10,49,82,0.5); }
+            }
+        }
+        
+        @keyframes cardIn { to { opacity: 1; transform: translateX(0); } }
+        
+        .card-logo { width: 140px; margin: 0 auto 28px auto; display: block; cursor: pointer; transition: var(--transition); }
+        .card-logo:hover { transform: scale(1.05); }
+        .card-heading { text-align: center; }
+        .card-heading h1 { font-size: 1.8rem; font-weight: 800; color: var(--text-dark); margin-bottom: 8px; }
+        .card-heading p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 32px; }
+        
+        .tab-group { display: flex; background: rgba(0,0,0,0.05); border-radius: var(--radius); padding: 6px; margin-bottom: 32px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.03); }
+        .tab-btn { flex: 1; border: none; background: transparent; padding: 12px; font-weight: 600; color: var(--text-muted); border-radius: calc(var(--radius) - 6px); cursor: pointer; transition: var(--transition); }
+        .tab-btn.active { background: #fff; color: #042848; box-shadow: 0 4px 12px rgba(0,0,0,0.08); font-weight: 700; }
+        
+        .auth-form { display: none; opacity: 0; animation: fade 0.4s forwards; }
+        .auth-form.active { display: block; }
+        @keyframes fade { to { opacity: 1; } }
+        
+        .field-group { margin-bottom: 22px; }
+        .field-label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .field-input, .field-select { width: 100%; padding: 14px 16px 14px 44px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: var(--radius-lg); font-family: inherit; font-size: 0.95rem; transition: var(--transition); box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); color: var(--text-dark); font-weight: 500; }
+        .field-select { appearance: none; -webkit-appearance: none; -moz-appearance: none; cursor: pointer; }
+        .field-input::placeholder { color: var(--text-light); font-weight: 400; }
+        .field-input:focus, .field-select:focus { outline: none; border-color: var(--input-focus); background: #fff; box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15); }
+        .input-icon { position: absolute; left: 16px; width: 18px; height: 18px; color: var(--text-muted); transition: var(--transition); pointer-events: none; }
+        .field-input:focus + .input-icon, .field-select:focus + .input-icon { color: var(--input-focus); }
+        .has-toggle { padding-right: 44px; }
+        .pw-toggle { position: absolute; right: 12px; border: none; background: transparent; color: var(--text-muted); cursor: pointer; padding: 4px; display: flex; transition: var(--transition); }
+        .pw-toggle:hover { color: var(--text-dark); }
+        
+        .extras-row { display: flex; justify-content: space-between; margin-bottom: 28px; font-size: 0.85rem; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-weight: 500; cursor: pointer; }
+        .checkbox-input { width: 16px; height: 16px; accent-color: #0ea5e9; border-radius: 4px; }
+        .forgot-link { color: #0ea5e9; font-weight: 700; text-decoration: none; transition: var(--transition); }
+        .forgot-link:hover { color: #0284c7; text-decoration: underline; }
+        
+        .btn-submit { width: 100%; padding: 14px; background: linear-gradient(135deg, #042848 0%, #3B82F6 100%); color: #fff; border: none; border-radius: var(--radius-lg); font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: var(--transition); box-shadow: 0 8px 20px rgba(4, 40, 72, 0.3); }
+        .btn-submit:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(4, 40, 72, 0.4); filter: brightness(1.1); }
+        .btn-admin { background: #0f172a; }
+        .form-note { text-align: center; margin-top: 24px; font-size: 0.9rem; color: var(--text-muted); }
+        .form-note a { color: var(--bg-left); font-weight: 600; text-decoration: none; }
+        
+        .flash-msg { padding: 12px; border-radius: 12px; font-size: 0.9rem; margin-bottom: 10px; }
+        .flash-msg.error { background: #FEE2E2; color: #B91C1C; }
+        .flash-msg.success { background: #D1FAE5; color: #047857; }
+        .divider { display: flex; align-items: center; margin: 20px 0; color: var(--text-light); font-size: 0.85rem; }
+        .divider::before, .divider::after { content: ""; flex: 1; border-bottom: 1px solid var(--input-border); }
+        .divider span { padding: 0 12px; }
+        
+        @media (max-width: 900px) {
+            .main-page { flex-direction: column; }
+            .left-panel { flex: none; min-height: 100vh; padding: 20px; display: flex; align-items: center; justify-content: center; }
+            .wave-divider, .right-panel, .decor { display: none; }
+        }
+        
+        @media (max-width: 480px) {
+            .login-card { padding: 30px 20px; width: 100%; border-radius: 20px; }
+            h1#heading-title { font-size: 1.6rem; }
+            .chat-widget { bottom: 20px; right: 20px; }
+            .chat-btn { width: 54px; height: 54px; }
+            .chat-btn svg { width: 26px; height: 26px; }
+            .chat-popup { width: calc(100% - 40px); right: 20px; bottom: 85px; }
+            .toast-overlay { width: 90%; padding: 14px 20px; top: 16px; }
+            .toast-content { font-size: 0.85rem; }
+            .splash-logo { width: 150px; }
+            .splash-title { font-size: 1.6rem; text-align: center; }
+        }
+        
+        /* ============================================
+           CHAT WIDGET & DECORATIONS
+        ============================================ */
+        .chat-widget {
+            position: fixed; bottom: 32px; right: 32px; z-index: 100;
+        }
+        .chat-btn {
+            width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #1e40af); border: none; color: white; display: flex; justify-content: center; align-items: center; box-shadow: 0 10px 25px rgba(14, 165, 233, 0.4); cursor: pointer; transition: var(--transition);
+        }
+        .chat-btn:hover {
+            transform: translateY(-5px) scale(1.05); box-shadow: 0 15px 35px rgba(14, 165, 233, 0.5);
+        }
+        .chat-btn svg { width: 32px; height: 32px; }
+        
+        .decor { position: absolute; pointer-events: none; animation: float 6s ease-in-out infinite alternate; z-index: 1; }
+        .decor svg { width: 100%; height: 100%; }
+        .decor-1 { width: 45px; top: 15%; left: 8%; animation-delay: 0s; transform: rotate(-15deg); }
+        .decor-2 { width: 90px; bottom: 15%; left: 5%; animation-delay: 2s; opacity: 0.6; transform: rotate(10deg); }
+        .decor-3 { width: 30px; top: 25%; right: 15%; animation-delay: 1s; }
+        .decor-4 { width: 50px; bottom: 25%; right: 10%; animation-delay: 3s; opacity: 0.5; }
 
-        <div class="form-toggle">
-            <button id="btn-login" class="toggle-btn active" onclick="showForm('login')">👩‍🎓 Masuk</button>
-            <button id="btn-register" class="toggle-btn" onclick="showForm('register')">📝 Daftar</button>
-            <button id="btn-admin" class="toggle-btn" onclick="showForm('admin')">👑 Admin</button>
+        /* ============================================
+           CHAT POPUP
+        ============================================ */
+        .chat-popup {
+            position: fixed; bottom: 100px; right: 32px; z-index: 99; width: 340px;
+            background: rgba(4, 40, 72, 0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.15); border-radius: var(--radius-lg);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            display: flex; flex-direction: column; overflow: hidden;
+            opacity: 0; transform: translateY(20px) scale(0.95); pointer-events: none; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .chat-popup.show {
+            opacity: 1; transform: translateY(0) scale(1); pointer-events: auto;
+        }
+        .chat-header {
+            padding: 16px; background: rgba(0,0,0,0.3); display: flex; justify-content: space-between; align-items: center; color: white; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .chat-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; }
+        .chat-title svg { width: 20px; height: 20px; color: #6CD3FF; }
+        .chat-close { background: transparent; border: none; color: white; font-size: 1.8rem; cursor: pointer; line-height: 1; transition: 0.2s; }
+        .chat-close:hover { color: #6CD3FF; transform: scale(1.1); }
+        .chat-body {
+            padding: 16px; height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+        }
+        .chat-msg {
+            max-width: 85%; padding: 12px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4;
+        }
+        .chat-msg.bot {
+            background: rgba(255,255,255,0.1); color: white; align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .chat-msg.user {
+            background: linear-gradient(135deg, #0ea5e9, #3B82F6); color: white; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .chat-footer {
+            padding: 12px; background: rgba(0,0,0,0.3); display: flex; gap: 8px; border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        .chat-footer input {
+            flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 10px 16px; color: white; outline: none; font-size: 0.9rem; transition: 0.3s;
+        }
+        .chat-footer input:focus { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.4); }
+        .chat-footer input::placeholder { color: rgba(255,255,255,0.5); }
+        .chat-footer button {
+            background: #0ea5e9; border: none; width: 40px; height: 40px; border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; cursor: pointer; transition: var(--transition);
+        }
+        .chat-footer button:hover { background: #0284c7; transform: scale(1.05); }
+        .chat-footer button svg { width: 18px; height: 18px; }
+
+        .chat-body::-webkit-scrollbar { width: 6px; }
+        .chat-body::-webkit-scrollbar-track { background: transparent; }
+        .chat-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+
+        /* ============================================
+           TOAST NOTIFICATION
+        ============================================ */
+        .toast-overlay {
+            position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-100px);
+            background: rgba(4, 40, 72, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px;
+            padding: 16px 24px; color: white; display: flex; align-items: center; gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); z-index: 10000;
+            width: max-content; max-width: 90%;
+            opacity: 0; pointer-events: none; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast-overlay.show {
+            transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto;
+        }
+        .toast-icon { width: 24px; height: 24px; color: #0ea5e9; flex-shrink: 0; }
+        .toast-content { font-size: 0.95rem; font-weight: 500; }
+        .toast-close {
+            background: transparent; border: none; color: rgba(255,255,255,0.6); cursor: pointer;
+            font-size: 1.5rem; margin-left: 12px; transition: 0.2s; line-height: 1;
+        }
+        .toast-close:hover { color: white; transform: scale(1.1); }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
+</head>
+<body>
+
+    <!-- ============================================
+         SPLASH SCREEN
+    ============================================ -->
+    <div id="splash-screen">
+        <!-- Glow orbs -->
+        <div class="splash-glow" style="width:300px;height:300px;background:rgba(108,211,255,0.2);top:-5%;left:10%;"></div>
+        <div class="splash-glow" style="width:250px;height:250px;background:rgba(255,255,255,0.1);bottom:15%;right:5%;animation-delay:1s;"></div>
+        <div class="splash-glow" style="width:400px;height:400px;background:rgba(14,165,233,0.15);top:40%;left:50%;transform:translate(-50%,-50%);animation-delay:0.5s;"></div>
+
+        <img src="{{ url_for('static', filename='logo.webp') }}" alt="Beacon Logo" class="splash-logo">
+        <h1 class="splash-title">Welcome to Beacon E-Learning</h1>
+        <p class="splash-subtitle">
+            <span>Learn.</span> <span>Grow.</span> <span>Succeed.</span>
+        </p>
+    </div>
+            <div class="splash-dot"></div>
+            <div class="splash-dot"></div>
         </div>
-
-        <!-- Form Login User Biasa -->
-        <form id="form-login" action="{{ url_for('login') }}" method="POST" class="auth-form">
-            <div class="input-group">
-                <label for="login-username">Nama Pengguna (Username)</label>
-                <input type="text" id="login-username" name="username" required placeholder="Ketik namamu di sini...">
-            </div>
-            <div class="input-group">
-                <label for="login-password">Kata Sandi (Password)</label>
-                <input type="password" id="login-password" name="password" required placeholder="Ketik kata sandi rahasiamu...">
-            </div>
-            <button type="submit" class="btn-primary bouncy">Masuk Yuk! 🚀</button>
-        </form>
-
-        <!-- Form Registrasi User Biasa -->
-        <form id="form-register" action="{{ url_for('register') }}" method="POST" class="auth-form" style="display: none;">
-            <div class="input-group">
-                <label for="reg-username">Nama Pengguna (Username)</label>
-                <input type="text" id="reg-username" name="username" required placeholder="Bikin nama panggilanmu...">
-            </div>
-            <div class="input-group">
-                <label for="reg-password">Kata Sandi (Password)</label>
-                <input type="password" id="reg-password" name="password" required placeholder="Bikin kata sandi rahasiamu...">
-            </div>
-            <button type="submit" class="btn-secondary bouncy">Daftar Sekarang! ✨</button>
-        </form>
-
-        <!-- Form Login Admin (baru) -->
-        <form id="form-admin" action="{{ url_for('admin_login') }}" method="POST" class="auth-form" style="display: none;">
-            <div class="input-group">
-                <label for="admin-username">Username Admin</label>
-                <input type="text" id="admin-username" name="username" required placeholder="Admin ID">
-            </div>
-            <div class="input-group">
-                <label for="admin-password">Password Admin</label>
-                <input type="password" id="admin-password" name="password" required placeholder="Kata sandi khusus admin">
-            </div>
-            <button type="submit" class="btn-primary bouncy" style="background:#6c5ce7;">🔐 Login sebagai Admin</button>
-        </form>
     </div>
 
-    <script src="{{ url_for('static', filename='scripts.js') }}"></script>
+    <!-- ============================================
+         MAIN LOGIN PAGE
+    ============================================ -->
+    <div class="main-page">
+        <!-- LEFT PANEL -->
+        <div class="left-panel">
+            <!-- Decorative Elements -->
+            <div class="decor decor-1">
+                <!-- Star -->
+                <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.7)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div class="decor decor-2">
+                <!-- Planet -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="decor decor-3">
+                <!-- Small Star -->
+                <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.5)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div class="decor decor-4">
+                <!-- Orbit/Atom -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="2" fill="rgba(255,255,255,0.5)"/></svg>
+            </div>
+
+            <!-- Wavy SVG Divider to match reference -->
+            <svg class="wave-divider" viewBox="0 0 100 800" preserveAspectRatio="none" style="filter: drop-shadow(15px 0 25px rgba(0,0,0,0.35));">
+                <path d="M0,0 L0,800 C30,760 100,700 30,620 C-30,550 80,480 30,400 C-30,320 100,220 30,120 C-20,60 10,20 0,0 Z" fill="var(--bg-left)" />
+            </svg>
+<div class="login-card">
+                <!-- Logo & Heading -->
+                <img src="{{ url_for('static', filename='logo_login.webp') }}" alt="Logo" class="card-logo" onclick="checkSecretAdmin()" title="Klik 5x untuk akses admin">
+                <div class="card-heading">
+                    <h1 id="heading-title">Welcome &#128075;</h1>
+                    <p id="heading-desc">Sign in to continue your learning journey.</p>
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                        <div class="flash-msg {{ category }}">
+                            {% if category == 'error' %}&#9888;{% elif category == 'success' %}&#10004;{% else %}&#8505;{% endif %}
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Tab Switcher -->
+                <div class="tab-group">
+                    <button id="tab-login" class="tab-btn active" onclick="showForm('login')">Masuk</button>
+                    <button id="tab-register" class="tab-btn" onclick="showForm('register')">Daftar</button>
+                    <button id="tab-admin" class="tab-btn" onclick="showForm('admin')" {% if not is_secret_admin %}style="display:none;"{% endif %}>Admin</button>
+                </div>
+
+                <!-- ====== FORM: LOGIN ====== -->
+                <form id="form-login" action="{{ url_for('login') }}" method="POST" class="auth-form active">
+                    <div class="field-group">
+                        <label class="field-label" for="login-username">Username</label>
+                        <div class="input-wrapper">
+                            <input class="field-input" type="text" id="login-username" name="username" required placeholder="Masukkan username" autocomplete="username">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="login-password">Password</label>
+                        <div class="input-wrapper">
+                            <input class="field-input has-toggle" type="password" id="login-password" name="password" required placeholder="Masukkan password" autocomplete="current-password">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <button type="button" class="pw-toggle" onclick="togglePw('login-password', this)" aria-label="Toggle password">
+                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="extras-row">
+                        <label class="checkbox-label">
+                            <input type="checkbox" class="checkbox-input" name="remember"> Remember me
+                        </label>
+                        <a href="#" class="forgot-link" onclick="showToast('Hubungi Admin atau Wali Kelas untuk mereset password Anda.'); return false;">Forgot Password?</a>
+                    </div>
+                    <button type="submit" class="btn-submit btn-login">Sign In</button>
+                    <div class="form-note">
+                        Belum punya akun? <a href="#" onclick="showForm('register'); return false;">Daftar sekarang</a>
+                    </div>
+                </form>
+
+                <!-- ====== FORM: REGISTER ====== -->
+                <form id="form-register" action="{{ url_for('register') }}" method="POST" class="auth-form">
+                    <div class="field-group">
+                        <label class="field-label" for="reg-username">Username</label>
+                        <div class="input-wrapper">
+                            <input class="field-input" type="text" id="reg-username" name="username" required placeholder="Buat username baru" autocomplete="username">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="reg-password">Password</label>
+                        <div class="input-wrapper">
+                            <input class="field-input has-toggle" type="password" id="reg-password" name="password" required placeholder="Buat password yang kuat" autocomplete="new-password">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <button type="button" class="pw-toggle" onclick="togglePw('reg-password', this)" aria-label="Toggle password">
+                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="reg-tingkat">Tingkat Sekolah</label>
+                        <div class="input-wrapper">
+                            <select class="field-select" id="reg-tingkat" name="tingkat" required onchange="updateKelasDropdown()">
+                                <option value="tk">Taman Kanak-Kanak (TK)</option>
+                                <option value="sd" selected>Sekolah Dasar (SD)</option>
+                                <option value="smp">Sekolah Menengah Pertama (SMP)</option>
+                                <option value="sma">Sekolah Menengah Atas (SMA)</option>
+                            </select>
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="reg-kelas">Kelas</label>
+                        <div class="input-wrapper">
+                            <select class="field-select" id="reg-kelas" name="kelas" required>
+                                <!-- Diisi otomatis via JavaScript -->
+                            </select>
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit btn-register" style="margin-top:6px;">Daftar Sekarang</button>
+                    <div class="form-note">
+                        Sudah punya akun? <a href="#" onclick="showForm('login'); return false;">Masuk di sini</a>
+                    </div>
+                </form>
+
+                <!-- ====== FORM: ADMIN ====== -->
+                <form id="form-admin" action="{{ url_for('admin_login') }}" method="POST" class="auth-form">
+                    <div class="field-group">
+                        <label class="field-label" for="admin-username">Username Admin</label>
+                        <div class="input-wrapper">
+                            <input class="field-input" type="text" id="admin-username" name="username" required placeholder="Username admin" autocomplete="username">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label" for="admin-password">Password Admin</label>
+                        <div class="input-wrapper">
+                            <input class="field-input has-toggle" type="password" id="admin-password" name="password" required placeholder="Password admin" autocomplete="current-password">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <button type="button" class="pw-toggle" onclick="togglePw('admin-password', this)" aria-label="Toggle password">
+                                <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="divider"><span>Portal Khusus</span></div>
+                    <button type="submit" class="btn-submit btn-admin">&#128274; Login sebagai Admin</button>
+                    <div class="form-note">
+                        Bukan admin? <a href="#" onclick="showForm('login'); return false;">Kembali ke login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="right-panel">
+            <div id="stars-container"></div>
+            <img src="{{ url_for('static', filename='space_education_hero_1780248116364.webp') }}" alt="Space Education" class="illustration-img">
+        </div>
+    </div>
+    
+    <!-- CHAT WIDGET -->
+    <div class="chat-widget">
+        <button class="chat-btn" aria-label="Open Chat" title="Butuh bantuan? Chat kami!" onclick="toggleChat()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+    </div>
+
+    <!-- CHAT POPUP -->
+    <div class="chat-popup" id="chatPopup">
+        <div class="chat-header">
+            <div class="chat-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                Beacon Helpdesk
+            </div>
+            <button class="chat-close" onclick="toggleChat()">&times;</button>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="chat-msg bot">Halo! 👋<br>Ada yang bisa kami bantu seputar login atau pendaftaran?</div>
+        </div>
+        <div class="chat-footer">
+            <input type="text" id="chatInput" placeholder="Ketik pesan..." onkeypress="if(event.key==='Enter') sendGuestChat()">
+            <button onclick="sendGuestChat()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="customToast" class="toast-overlay">
+        <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div class="toast-content" id="toastMessage">Message goes here</div>
+        <button class="toast-close" onclick="closeToast()">&times;</button>
+    </div>
+
+    <!-- ============================================
+         SCRIPTS
+    ============================================ -->
     <script>
-        // Fungsi toggle untuk 3 form (login, register, admin)
-        function showForm(type) {
-            // Sembunyikan semua form
-            document.getElementById('form-login').style.display = 'none';
-            document.getElementById('form-register').style.display = 'none';
-            document.getElementById('form-admin').style.display = 'none';
+        // ============================
+        // DYNAMIC KELAS DROPDOWN
+        // ============================
+        function updateKelasDropdown() {
+            const tingkat = document.getElementById('reg-tingkat').value;
+            const kelasSelect = document.getElementById('reg-kelas');
+            kelasSelect.innerHTML = '';
             
-            // Tampilkan form yang dipilih
-            if (type === 'login') {
-                document.getElementById('form-login').style.display = 'block';
-            } else if (type === 'register') {
-                document.getElementById('form-register').style.display = 'block';
-            } else if (type === 'admin') {
-                document.getElementById('form-admin').style.display = 'block';
+            let options = [];
+            if (tingkat === 'tk') {
+                options = ['TK A', 'TK B'];
+            } else if (tingkat === 'sd') {
+                options = ['Kelas 1', 'Kelas 2', 'Kelas 3', 'Kelas 4', 'Kelas 5', 'Kelas 6'];
+            } else if (tingkat === 'smp' || tingkat === 'sma') {
+                options = ['Kelas 1', 'Kelas 2', 'Kelas 3'];
             }
             
-            // Update class active pada tombol
-            const btns = ['btn-login', 'btn-register', 'btn-admin'];
-            btns.forEach(btn => {
-                document.getElementById(btn).classList.remove('active');
+            options.forEach(opt => {
+                const el = document.createElement('option');
+                el.value = opt;
+                el.textContent = opt;
+                kelasSelect.appendChild(el);
             });
-            if (type === 'login') document.getElementById('btn-login').classList.add('active');
-            if (type === 'register') document.getElementById('btn-register').classList.add('active');
-            if (type === 'admin') document.getElementById('btn-admin').classList.add('active');
+        }
+
+        // ============================
+        // SPLASH SCREEN
+        // ============================
+        (function() {
+            const splash = document.getElementById('splash-screen');
+            updateKelasDropdown(); // Initialize dropdown on load
+
+            // Create floating particles on splash
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.classList.add('splash-particle');
+                const size = Math.random() * 8 + 4;
+                const colors = ['rgba(108,211,255,0.4)', 'rgba(255,255,255,0.6)', 'rgba(253,224,71,0.3)', 'rgba(125,211,252,0.5)'];
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.background = colors[Math.floor(Math.random() * colors.length)];
+                p.style.left = Math.random() * 100 + '%';
+                p.style.bottom = -(size + 20) + 'px';
+                p.style.animationDuration = (Math.random() * 5 + 4) + 's';
+                p.style.animationDelay = (Math.random() * 3) + 's';
+                splash.appendChild(p);
+            }
+
+            // Fade out after 5s
+            setTimeout(() => {
+                splash.classList.add('fade-out');
+            }, 5000);
+
+            // Remove from DOM
+            setTimeout(() => {
+                splash.style.display = 'none';
+            }, 6000);
+        })();
+
+        // ============================
+        // FORM SWITCHING
+        // ============================
+        const headings = {
+            login:    { title: 'Welcome Back \u{1F44B}',        desc: 'Sign in to continue your learning journey.' },
+            register: { title: 'Create Account \u{1F680}',      desc: 'Join us and start your learning adventure.' },
+            admin:    { title: 'Admin Portal \u{1F6E1}\u{FE0F}', desc: 'Restricted access for system administrators.' }
+        };
+
+        function showForm(type) {
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+
+            const form = document.getElementById('form-' + type);
+            if (form) {
+                form.classList.add('active');
+                form.style.animation = 'none';
+                form.offsetHeight;
+                form.style.animation = '';
+            }
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const tab = document.getElementById('tab-' + type);
+            if (tab) tab.classList.add('active');
+
+            const h = headings[type];
+            if (h) {
+                document.getElementById('heading-title').innerHTML = h.title;
+                document.getElementById('heading-desc').textContent = h.desc;
+            }
+        }
+
+        // ============================
+        // PASSWORD TOGGLE
+        // ============================
+        function togglePw(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const open = btn.querySelector('.eye-open');
+            const closed = btn.querySelector('.eye-closed');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                open.style.display = 'none';
+                closed.style.display = 'block';
+            } else {
+                input.type = 'password';
+                open.style.display = 'block';
+                closed.style.display = 'none';
+            }
+        }
+
+        // ============================
+        // SECRET ADMIN (5 clicks)
+        // ============================
+        let logoClicks = 0;
+        let logoTimer = null;
+        function checkSecretAdmin() {
+            logoClicks++;
+            clearTimeout(logoTimer);
+            logoTimer = setTimeout(() => { logoClicks = 0; }, 2500);
+
+            if (logoClicks >= 5) {
+                const adminTab = document.getElementById('tab-admin');
+                adminTab.style.display = 'block';
+                showForm('admin');
+                logoClicks = 0;
+            }
+        }
+
+        // ============================
+        // AUTO-SHOW ADMIN IF SECRET PORTAL
+        // ============================
+        {% if is_secret_admin %}
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('tab-admin').style.display = 'block';
+            showForm('admin');
+        });
+        {% endif %}
+
+        // ============================
+        
+        (function() {
+            const container = document.getElementById('stars-container');
+            if(!container) return;
+            for(let i=0; i<50; i++) {
+                let star = document.createElement('div');
+                star.className = 'star';
+                let size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.opacity = Math.random();
+                container.appendChild(star);
+            }
+        })();
+
+        // BACKGROUND PARTICLES REMOVED (NO LONGER NEEDED FOR NEW DESIGN)
+        // ============================
+        // CHAT POPUP WIDGET
+        // ============================
+        function toggleChat() {
+            const popup = document.getElementById('chatPopup');
+            popup.classList.toggle('show');
+            if (popup.classList.contains('show')) {
+                document.getElementById('chatInput').focus();
+                pollGuestChat();
+                if (!window.chatPollInterval) {
+                    window.chatPollInterval = setInterval(pollGuestChat, 1000);
+                }
+            } else {
+                if (window.chatPollInterval) {
+                    clearInterval(window.chatPollInterval);
+                    window.chatPollInterval = null;
+                }
+            }
         }
         
-        // Pastikan jika ada flash message, form yang aktif tetap sesuai (optional)
-        // dan support jika scripts.js sudah punya showForm, kita override tidak masalah.
-        // Jika scripts.js juga punya fungsi showForm, biarkan saja keduanya berjalan.
-        // Tapi karena scripts.js asli mungkin tidak mendukung 'admin', kita timpa dengan versi di atas.
-        if (typeof window.originalShowForm === 'undefined') {
-            window.showForm = showForm;
+        function getGuestId() {
+            let id = localStorage.getItem('beacon_guest_id');
+            if (!id) {
+                id = 'guest_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('beacon_guest_id', id);
+            }
+            return id;
         }
+
+        async function sendGuestChat() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            
+            const guestId = getGuestId();
+            
+            appendGuestMessage(msg, 'user');
+            input.value = '';
+            
+            try {
+                await fetch('/api/chat/guest/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, guest_id: guestId })
+                });
+                pollGuestChat();
+            } catch (err) {
+                console.error("Gagal mengirim pesan", err);
+            }
+        }
+        
+        let displayedGuestMessages = 0;
+        
+        async function pollGuestChat() {
+            const guestId = localStorage.getItem('beacon_guest_id');
+            if (!guestId) return;
+            
+            try {
+                const res = await fetch('/api/chat/guest/messages/' + guestId + '?t=' + Date.now(), { cache: 'no-store' });
+                const msgs = await res.json();
+                const body = document.getElementById('chatBody');
+                
+                if (displayedGuestMessages === 0 && msgs.length >= 0) {
+                    let html = '<div class="chat-msg bot">Halo! 👋<br>Ada yang bisa kami bantu seputar login atau pendaftaran?</div>';
+                    msgs.forEach(m => {
+                        if (m.is_ai || (m.sender_id && m.sender_id !== 0)) {
+                            const senderLabel = m.is_ai ? '🤖 Asisten AI' : ('🛡️ ' + m.sender_name);
+                            html += `<div class="chat-msg bot"><small style="color:var(--primary-color);font-size:0.7rem;">${senderLabel}</small><br>${m.message}</div>`;
+                        } else {
+                            html += `<div class="chat-msg user">${m.message}</div>`;
+                        }
+                    });
+                    body.innerHTML = html;
+                    displayedGuestMessages = msgs.length;
+                    body.scrollTop = body.scrollHeight;
+                } else if (msgs.length > displayedGuestMessages) {
+                    const newMsgs = msgs.slice(displayedGuestMessages);
+                    newMsgs.forEach(m => {
+                        const div = document.createElement('div');
+                        if (m.is_ai || (m.sender_id && m.sender_id !== 0)) {
+                            div.className = 'chat-msg bot';
+                            const senderLabel = m.is_ai ? '🤖 Asisten AI' : ('🛡️ ' + m.sender_name);
+                            div.innerHTML = `<small style="color:var(--primary-color);font-size:0.7rem;">${senderLabel}</small><br>${m.message}`;
+                        } else {
+                            div.className = 'chat-msg user';
+                            div.innerHTML = m.message;
+                        }
+                        body.appendChild(div);
+                    });
+                    displayedGuestMessages = msgs.length;
+                    body.scrollTop = body.scrollHeight;
+                }
+            } catch (err) {
+                console.error("Gagal memuat chat", err);
+            }
+        }
+
+        function appendGuestMessage(text, sender) {
+            const body = document.getElementById('chatBody');
+            const d = document.createElement('div');
+            d.className = 'chat-msg ' + sender;
+            d.innerHTML = text;
+            body.appendChild(d);
+            body.scrollTop = body.scrollHeight;
+            displayedGuestMessages++;
+        }
+
+        // ============================
+        // TOAST NOTIFICATION
+        // ============================
+        function showToast(message) {
+            const toast = document.getElementById('customToast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 4000);
+        }
+        
+        function closeToast() {
+            document.getElementById('customToast').classList.remove('show');
+        }
+
     </script>
 </body>
 </html>

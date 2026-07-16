@@ -3,129 +3,579 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Area Taman Kanak-Kanak 🎨</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
-</head>
-<body class="tk-body">
-    <nav class="navbar glass-panel">
-        <a href="{{ url_for('dashboard') }}" class="btn-back">⬅️ Kembali</a>
-        <div class="nav-brand">Area Bermain TK 🎈</div>
-        <div class="nav-user">
-            <span class="points-badge" id="pointsDisplay">⭐ Poin: <span id="pointsValue">{{ session.get('points', 0) }}</span></span>
-            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color); margin-left:10px;">Profil</a>
-        </div>
-    </nav>
+    <title>Bermain & Belajar TK 🎈</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ff7eb3;
+            --secondary: #ff758c;
+            --accent: #ffeb3b;
+            --bg-color: #e0c3fc;
+            --text-dark: #4a4a4a;
+            --white: #ffffff;
+        }
 
-    <main class="learning-container">
-        <h1 class="bounce-text" style="color: #ff4757;">Ayo Belajar Mengenal Hewan! 🐘</h1>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Baloo 2', cursive;
+            user-select: none; /* Prevent text selection for kids */
+        }
+
+        body {
+            background: url("{{ url_for('static', filename='uploads/tk_bg_empty.png') }}") center bottom / cover no-repeat fixed;
+            min-height: 100vh;
+            color: var(--text-dark);
+            overflow-x: hidden;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><text y="24" font-size="24">✨</text></svg>'), auto;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 4px solid rgba(255,255,255,0.6);
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header-btn {
+            background: var(--white);
+            border-radius: 30px;
+            padding: 12px 24px;
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--text-dark);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 4px solid #fff;
+            cursor: pointer;
+        }
+
+        .header-btn:active {
+            transform: scale(0.9);
+        }
+
+        .header-btn.home { color: #4facfe; }
+        .header-btn.stars { color: #ff9800; background: #fffdf2; border-color: #ffecb3; }
+        .header-btn.avatar { background: #a18cd1; color: white; border-color: #8971c2; }
+
+        /* MASCOT AREA */
+        .mascot-area {
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .mascot-img {
+            font-size: 100px;
+            animation: float-mascot 3s infinite ease-in-out;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2));
+            cursor: pointer;
+        }
+
+        .mascot-bubble {
+            background: var(--white);
+            padding: 20px 35px;
+            border-radius: 35px 35px 35px 5px;
+            font-size: 26px;
+            font-weight: 800;
+            color: #5e35b1;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            position: relative;
+            border: 4px solid #e1bee7;
+            cursor: pointer;
+            transition: 0.2s;
+        }
         
-        <div class="video-section glass-panel">
-            <!-- Dummy Interactive Video Area -->
-            <div class="video-player-container" id="videoContainer">
-                <video id="learningVideo" poster="https://images.unsplash.com/photo-1546521343-4eb2cbf12270?auto=format&fit=crop&w=800&q=80">
-                    <!-- We'll just use a placeholder video from a public source or leave it as a mockup -->
-                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
-                    Browser kamu tidak mendukung video.
-                </video>
-                <div class="video-controls">
-                    <button id="playPauseBtn" class="control-btn bouncy">▶️ Mainkan</button>
+        .mascot-bubble:active { transform: scale(0.95); }
+
+        .mascot-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: -20px;
+            width: 35px;
+            height: 35px;
+            background: var(--white);
+            border-bottom: 4px solid #e1bee7;
+            border-left: 4px solid #e1bee7;
+            border-bottom-left-radius: 20px;
+            z-index: -1;
+        }
+
+        @keyframes float-mascot {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        /* PROGRESS MAP */
+        .progress-map {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            position: relative;
+            background: rgba(255,255,255,0.75);
+            padding: 25px 40px;
+            border-radius: 50px;
+            border: 4px solid #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        .map-line {
+            position: absolute;
+            top: 50%; left: 70px; right: 70px;
+            height: 16px; background: #e0e0e0;
+            z-index: 1; transform: translateY(-50%);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .map-line-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #8bc34a, #ffeb3b);
+            width: 40%;
+            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .map-node {
+            position: relative; z-index: 2;
+            width: 80px; height: 80px;
+            background: var(--white);
+            border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 40px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            border: 6px solid #e0e0e0;
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+        
+        .map-node:hover { transform: scale(1.1) translateY(-5px); }
+        .map-node:active { transform: scale(0.9); }
+
+        .map-node.active {
+            border-color: #ff9800; transform: scale(1.3); background: #fff8e1;
+            box-shadow: 0 0 25px rgba(255, 152, 0, 0.5);
+            animation: pulse-ring 2s infinite;
+        }
+
+        .map-node.done { border-color: #4caf50; background: #e8f5e9; }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.5); }
+            70% { box-shadow: 0 0 0 20px rgba(255, 152, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); }
+        }
+
+        /* HERO CARD */
+        .hero-card {
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            background: linear-gradient(135deg, #fff9c4, #ffe082);
+            border-color: #ffca28; border-width: 6px;
+            margin-bottom: 50px; padding: 50px 20px;
+            cursor: pointer; transition: 0.3s;
+        }
+        
+        .hero-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+
+        .hero-title {
+            font-size: 48px; color: #e65100; margin-bottom: 15px; line-height: 1.1;
+            text-shadow: 3px 3px 0px #fff;
+        }
+
+        .hero-image {
+            font-size: 160px; margin-bottom: 25px;
+            filter: drop-shadow(0 20px 20px rgba(0,0,0,0.3));
+            animation: bounce-rotate 4s infinite ease-in-out;
+        }
+
+        @keyframes bounce-rotate {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-30px) rotate(5deg); }
+        }
+
+        .btn-large {
+            background: linear-gradient(to bottom, #ff7043, #f4511e);
+            color: white; font-size: 36px; font-weight: 900;
+            padding: 25px 70px; border-radius: 60px; border: 5px solid #fff;
+            cursor: pointer; box-shadow: 0 12px 0 #bf360c, 0 20px 30px rgba(0,0,0,0.3);
+            transition: 0.15s; display: flex; align-items: center; gap: 20px;
+        }
+
+        .btn-large:active {
+            transform: translateY(12px);
+            box-shadow: 0 0 0 #bf360c, 0 5px 10px rgba(0,0,0,0.3);
+        }
+
+        /* INTERACTIVE ANIMALS */
+        .section-title {
+            font-size: 38px; color: #8e24aa; margin-bottom: 30px; text-align: center;
+            background: rgba(255,255,255,0.9); display: inline-block;
+            padding: 10px 40px; border-radius: 40px; border: 4px solid #e1bee7;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+
+        .animal-grid {
+            display: flex; justify-content: center; gap: 40px; margin-bottom: 60px; flex-wrap: wrap;
+        }
+
+        .animal-btn {
+            background: var(--white); border: 6px solid #ce93d8; border-radius: 50px;
+            padding: 30px 20px; text-align: center; cursor: pointer;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.15); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 180px; position: relative; overflow: hidden;
+        }
+
+        .animal-btn::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 60%);
+            opacity: 0; transition: 0.3s; pointer-events: none;
+        }
+
+        .animal-btn:hover {
+            transform: translateY(-20px) scale(1.05); border-color: #ab47bc; background: #f3e5f5;
+        }
+        
+        .animal-btn:hover::after { opacity: 1; transform: scale(1.2); }
+        .animal-btn:active { transform: scale(0.9); }
+
+        .animal-btn .emoji {
+            font-size: 90px; margin-bottom: 15px; transition: 0.4s; display: inline-block;
+        }
+        
+        .animal-btn:hover .emoji { transform: scale(1.2) rotate(10deg); }
+
+        .animal-btn .name {
+            font-size: 30px; font-weight: 900; color: #7b1fa2;
+        }
+
+        /* NEW: DRAG AND DROP MINI GAME */
+        .drag-game-area {
+            background: linear-gradient(135deg, #f8bbd0, #fce4ec);
+            border-color: #f48fb1; border-width: 6px;
+            text-align: center; margin-bottom: 60px; padding: 40px;
+        }
+
+        .food-container {
+            display: flex; justify-content: center; gap: 30px; margin: 30px 0;
+        }
+
+        .draggable-food {
+            font-size: 80px; cursor: grab; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.2));
+            transition: 0.2s; background: white; border-radius: 50%; width: 120px; height: 120px;
+            display: flex; align-items: center; justify-content: center; border: 5px solid #f8bbd0;
+        }
+        
+        .draggable-food:active { cursor: grabbing; transform: scale(1.1); }
+
+        .animal-mouth {
+            font-size: 100px; width: 180px; height: 180px; background: white;
+            border-radius: 50%; border: 6px dashed #ff4081; display: inline-flex;
+            align-items: center; justify-content: center; margin: 20px;
+            transition: 0.3s; box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+
+        .animal-mouth.dragover {
+            transform: scale(1.2); background: #ff80ab; border-style: solid;
+        }
+
+        /* ANIMATIONS */
+        .sparkle-effect { animation: explode 0.6s ease-out forwards; }
+        @keyframes explode {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.5) rotate(15deg); filter: brightness(1.5); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+        
+        .confetti {
+            position: fixed; width: 15px; height: 15px; background-color: #f00;
+            animation: fall 3s linear forwards; z-index: 9999; pointer-events: none;
+        }
+        
+        @keyframes fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
+</head>
+<body>
+
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <a href="{{ url_for('dashboard') }}" class="header-btn home" onclick="playClick()">🏠</a>
+            <div class="header-btn stars" id="starContainer">
+                ⭐ <span id="starCount">{{ session.get('points', 0) }}</span>
+            </div>
+            <a href="{{ url_for('profile') }}" class="header-btn avatar" onclick="playClick()">👦</a>
+        </div>
+
+        <!-- MASCOT -->
+        <div class="mascot-area">
+            <div class="mascot-img" onclick="mascotSpeak()">🐘</div>
+            <div class="mascot-bubble" onclick="mascotSpeak()">
+                "Halo adik-adik!<br>
+                Kenalin, namaku Eko si Gajah. Yuk main bareng aku!"
+            </div>
+        </div>
+
+        <!-- PROGRESS MAP -->
+        <div class="progress-map">
+            <div class="map-line"><div class="map-line-fill" id="progressFill"></div></div>
+            <div class="map-node done" onclick="speak('Kita mulai dari rumah!')">🏠</div>
+            <div class="map-node done" onclick="speak('Kita sudah main sama panda.')">🐼</div>
+            <div class="map-node active" onclick="speak('Sekarang giliran singa!')">🦁</div>
+            <div class="map-node" onclick="speak('Monyet menunggu lho.')">🐵</div>
+            <div class="map-node" onclick="speak('Kumpulkan bintang buat dapat piala!')">🏆</div>
+        </div>
+
+        <!-- HERO CARD (Interactive) -->
+        <div class="panel hero-card" onclick="playHeroSound(this)">
+            <h2 class="hero-title">Ayo Kenalan Sama Singa!</h2>
+            <div class="hero-image" id="heroImage">🦁</div>
+            <p style="font-size: 32px; color: #555; margin-bottom: 30px; font-weight: 700;">Si Raja Hutan yang super keren!</p>
+            
+            <button class="btn-large">
+                ▶️ MULAI MAIN!
+            </button>
+            <p style="font-size: 26px; color: #d84315; margin-top: 25px; font-weight: 900; background: rgba(255,255,255,0.8); padding: 10px 30px; border-radius: 30px;">⭐ Hadiah: +10 Bintang</p>
+        </div>
+
+        <!-- INTERACTIVE ANIMALS -->
+        <div style="text-align: center;">
+            <h3 class="section-title">Tekan Teman-Teman Eko! 👇</h3>
+        </div>
+        <div class="animal-grid">
+            <div class="animal-btn" onclick="playAnimal('panda', this)">
+                <div class="emoji">🐼</div>
+                <div class="name">Panda</div>
+            </div>
+            <div class="animal-btn" onclick="playAnimal('singa', this)">
+                <div class="emoji">🦁</div>
+                <div class="name">Singa</div>
+            </div>
+            <div class="animal-btn" onclick="playAnimal('rubah', this)">
+                <div class="emoji">🦊</div>
+                <div class="name">Rubah</div>
+            </div>
+        </div>
+
+        <!-- DRAG AND DROP MINI GAME -->
+        <div class="panel drag-game-area">
+            <h2 style="font-size: 42px; color: #d81b60; margin-bottom: 10px; text-shadow: 2px 2px 0 #fff;">🎮 Game Kasih Makan</h2>
+            <p style="font-size: 28px; color: #c2185b; font-weight: 700;">Tarik makanannya ke hewan yang lapar yuk!</p>
+            
+            <div class="food-container">
+                <div class="draggable-food" draggable="true" ondragstart="drag(event)" id="wortel" onclick="speak('Ini wortel! Siapa ya yang suka wortel?')">🥕</div>
+                <div class="draggable-food" draggable="true" ondragstart="drag(event)" id="pisang" onclick="speak('Pisang kuning yang manis!')">🍌</div>
+            </div>
+            
+            <div style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap;">
+                <div class="animal-mouth" id="kelinci-mouth" ondrop="drop(event, 'wortel')" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)" onclick="speak('Aku kelinci, perutku keroncongan nih.')">
+                    🐰
                 </div>
-                
-                <!-- Interactive Pop-up / Quiz Overlay -->
-                <div id="quizOverlay" class="quiz-overlay" style="display: none;">
-                    <div class="quiz-box bounce-in">
-                        <h2>Hewan apakah yang belalainya panjang?</h2>
-                        <div class="quiz-options">
-                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">Gajah</button>
-                            <button class="quiz-btn bouncy" onclick="answerQuiz(true)">Gajah 🐘</button>
-                            <button class="quiz-btn bouncy" onclick="answerQuiz(false)">Kucing 🐈</button>
-                        </div>
-                    </div>
+                <div class="animal-mouth" id="monyet-mouth" ondrop="drop(event, 'pisang')" ondragover="allowDrop(event)" ondragenter="dragEnter(event)" ondragleave="dragLeave(event)" onclick="speak('U u a a, aku monyet, aku lapar!')">
+                    🐵
                 </div>
             </div>
             
-            <div class="video-info">
-                <h3>Petualangan Satwa Liar</h3>
-                <p>Klik tombol mainkan untuk mulai menonton. Nanti akan ada pertanyaan seru lho!</p>
-            </div>
-        </div>
-        
-        <div class="fun-stickers">
-            <div class="sticker bouncy">🐼</div>
-            <div class="sticker bouncy">🦁</div>
-            <div class="sticker bouncy">🦊</div>
+            <p id="dragResult" style="font-size: 32px; font-weight: 900; margin-top: 25px; height: 40px; color: #4caf50;"></p>
         </div>
 
-        <!-- Custom Alert Modal -->
-        <div id="customAlert" class="custom-alert-overlay" style="display: none;">
-            <div class="custom-alert-box bounce-in">
-                <div id="customAlertIcon" class="custom-alert-icon bouncy">🎉</div>
-                <div id="customAlertMessage" class="custom-alert-message">Pesan</div>
-                <button class="custom-alert-btn bouncy" onclick="closeCustomAlert()">Oke!</button>
-            </div>
-        </div>
-    </main>
+    </div>
 
+    <!-- AUDIO & INTERACTION LOGIC -->
     <script>
-        const video = document.getElementById('learningVideo');
-        const playPauseBtn = document.getElementById('playPauseBtn');
-        const quizOverlay = document.getElementById('quizOverlay');
-        let quizShown = false;
+        const synth = window.speechSynthesis;
+        let voices = [];
+        
+        // Coba load voices bahasa Indonesia (Chrome biasanya butuh waktu)
+        window.speechSynthesis.onvoiceschanged = () => {
+            voices = synth.getVoices();
+        };
 
-        playPauseBtn.addEventListener('click', () => {
-            if (video.paused) {
-                video.play();
-                playPauseBtn.innerHTML = '⏸️ Jeda';
-            } else {
-                video.pause();
-                playPauseBtn.innerHTML = '▶️ Mainkan';
+        function speak(text, pitch = 1.4, rate = 0.95) {
+            if (synth.speaking) synth.cancel();
+            const utterThis = new SpeechSynthesisUtterance(text);
+            utterThis.lang = 'id-ID';
+            utterThis.pitch = pitch;    // Nada lucu
+            utterThis.rate = rate;      // Kecepatan ngomong
+            
+            // Coba pakaikan voice Google Bahasa Indonesia kalau ada
+            if(voices.length > 0) {
+                const idVoice = voices.find(v => v.lang === 'id-ID' && v.name.includes('Google'));
+                if(idVoice) utterThis.voice = idVoice;
             }
-        });
-
-        // Show quiz at 5 seconds
-        video.addEventListener('timeupdate', () => {
-            if (video.currentTime >= 5 && !quizShown) {
-                video.pause();
-                quizOverlay.style.display = 'flex';
-                quizShown = true;
-                playPauseBtn.style.display = 'none';
-            }
-        });
-
-        function showCustomAlert(message, icon) {
-            document.getElementById('customAlertMessage').innerText = message;
-            document.getElementById('customAlertIcon').innerText = icon;
-            document.getElementById('customAlert').style.display = 'flex';
+            synth.speak(utterThis);
         }
 
-        function closeCustomAlert() {
-            document.getElementById('customAlert').style.display = 'none';
+        function playClick() {
+            // Suara klik kecil (opsional, pakai speech aja biar gampang)
+            speak("Kling!", 2, 1.5);
         }
 
-        function answerQuiz(isCorrect) {
-            if (isCorrect) {
-                showCustomAlert('Yey! Jawabanmu Benar! Kamu dapat 10 Poin!', '🎉');
-                // Add points via API
-                fetch('/add_point', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ points: 10 })
-                }).then(res => res.json()).then(data => {
-                    if(data.success) {
-                        document.getElementById('pointsValue').innerText = data.new_points;
-                    }
-                });
-            } else {
-                showCustomAlert('Yah, kurang tepat. Coba lagi ya!', '🌟');
+        function mascotSpeak() {
+            document.querySelector('.mascot-img').classList.add('sparkle-effect');
+            speak("Halo adik-adik! Kenalin, namaku Eko si Gajah. Yuk main seru bareng aku hari ini!", 1.3, 0.9);
+            setTimeout(() => document.querySelector('.mascot-img').classList.remove('sparkle-effect'), 600);
+        }
+
+        function playHeroSound(btn) {
+            document.getElementById('heroImage').classList.add('sparkle-effect');
+            speak("Yeeeaaay! Ayo kita mulai main bareng singa. Rawrrrr!!!", 1.5, 0.9);
+            
+            setTimeout(() => {
+                document.getElementById('heroImage').classList.remove('sparkle-effect');
+            }, 600);
+
+            addPoints(10);
+            shootConfetti();
+            document.getElementById('progressFill').style.width = '60%';
+        }
+
+        function playAnimal(animal, btn) {
+            btn.classList.add('sparkle-effect');
+            
+            let text = "";
+            let pitch = 1.5;
+            
+            if (animal === 'panda') {
+                text = "Nyam nyam nyamm! Aku Panda. Wahhh bambu ini enak bangettt loh!";
+                pitch = 1.0; // Suara berat & pelan
             }
-            quizOverlay.style.display = 'none';
-            playPauseBtn.style.display = 'inline-block';
-            video.play();
-            playPauseBtn.innerHTML = '⏸️ Jeda';
+            else if (animal === 'singa') {
+                text = "Rawrrrr! Halo teman-teman! Aku Singa! Aku itu raja hutan lohhh!";
+                pitch = 0.8; // Suara besar
+            }
+            else if (animal === 'rubah') {
+                text = "Hai hai! Aku Rubah! Aku jago lari kencang wuuussshh!";
+                pitch = 1.8; // Suara nyaring
+            }
+            
+            speak(text, pitch);
+            setTimeout(() => btn.classList.remove('sparkle-effect'), 600);
+        }
+
+        // --- DRAG AND DROP LOGIC ---
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function dragEnter(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('dragover');
+        }
+
+        function dragLeave(ev) {
+            ev.currentTarget.classList.remove('dragover');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("food_id", ev.target.id);
+            speak("Hayo... kasih makan ke siapa ya?", 1.4);
+        }
+
+        function drop(ev, expectedId) {
+            ev.preventDefault();
+            ev.currentTarget.classList.remove('dragover');
+            
+            const draggedId = ev.dataTransfer.getData("food_id");
+            
+            if (draggedId === expectedId) {
+                // Benar
+                document.getElementById(draggedId).style.display = "none";
+                ev.currentTarget.innerHTML += draggedId === 'wortel' ? ' 🥕' : ' 🍌';
+                
+                document.getElementById('dragResult').innerText = "🎉 Wahhh pinter banget!! (+20 ⭐)";
+                document.getElementById('dragResult').style.color = "#4caf50";
+                
+                speak("Yeyyyy! Bener banget! Nyam nyam nyam, enak sekali!", 1.5);
+                addPoints(20);
+                shootConfetti();
+                
+                // Update map
+                document.getElementById('progressFill').style.width = '80%';
+                
+            } else {
+                // Salah
+                document.getElementById('dragResult').innerText = "❌ Yahhh, salah tebak nih. Coba lagi ya!";
+                document.getElementById('dragResult').style.color = "#d32f2f";
+                
+                speak("Aduh, aku nggak suka makan itu. Coba kasih ke teman yang lain ya.", 1.2);
+            }
+        }
+
+        // --- REWARDS & CONFETTI ---
+        function addPoints(amount) {
+            const starContainer = document.getElementById('starContainer');
+            starContainer.style.transform = "scale(1.5) rotate(10deg)";
+            starContainer.style.background = "#fff176";
+            
+            fetch('/add_point', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ points: amount })
+            }).then(res => res.json()).then(data => {
+                if(data.success) {
+                    document.getElementById('starCount').innerText = data.new_points;
+                    setTimeout(() => {
+                        starContainer.style.transform = "scale(1) rotate(0)";
+                        starContainer.style.background = "#fffdf2";
+                    }, 500);
+                }
+            }).catch(err => console.error(err));
+        }
+
+        function shootConfetti() {
+            const colors = ['#f44336', '#e91e63', '#9c27b0', '#673ab7', '#3f51b5', '#2196f3', '#03a9f4', '#00bcd4', '#009688', '#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFC107', '#FF9800', '#FF5722'];
+            
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confetti.style.width = Math.random() * 10 + 10 + 'px';
+                confetti.style.height = confetti.style.width;
+                if (Math.random() > 0.5) confetti.style.borderRadius = '50%';
+                
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 4000);
+            }
         }
     </script>
+    {% include 'chat_widget.html' %}
 </body>
 </html>

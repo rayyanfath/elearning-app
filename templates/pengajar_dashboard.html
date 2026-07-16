@@ -4,282 +4,480 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Pengajar</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <!-- Font Inter untuk kesan profesional & modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
+        /* ====================
+           WARNA & VARIABEL
+        ==================== */
+        :root {
+            --primary: #1E3A8A;       /* Deep Blue */
+            --primary-hover: #1E40AF;
+            --secondary: #0F766E;     /* Teal */
+            --accent: #F59E0B;        /* Amber */
+            --bg-main: #F3F4F6;       /* Gray 100 */
+            --bg-card: #FFFFFF;
+            --text-main: #1F2937;     /* Gray 800 */
+            --text-muted: #6B7280;    /* Gray 500 */
+            --border-color: #E5E7EB;  /* Gray 200 */
+            --sidebar-w: 250px;
+            --sidebar-bg: #0F172A;    /* Slate 900 for Sidebar */
+            --sidebar-text: #94A3B8;
+            --sidebar-hover-bg: #1E293B;
+            --sidebar-active-text: #38BDF8; /* Light Blue */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            background-color: var(--bg-main); 
+            color: var(--text-main); 
+            display: flex; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+        }
+
+        /* ====================
+           SIDEBAR MODERN
+        ==================== */
+        .sidebar {
+            width: var(--sidebar-w);
+            background: var(--sidebar-bg);
+            display: flex; flex-direction: column;
+            padding: 30px 0; position: fixed; top: 0; bottom: 0; left: 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+        }
+        .sidebar-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 0 25px 30px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #1E293B;
+        }
+        .sidebar-avatar {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: #1E293B;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; overflow: hidden; flex-shrink: 0;
+            border: 2px solid var(--secondary);
+        }
+        .sidebar-avatar img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+        .sidebar-user-details { display: flex; flex-direction: column; align-items: flex-start; }
+        .sidebar-user-name { font-weight: 700; font-size: 1rem; color: #FFFFFF; margin-bottom: 4px; }
+        .sidebar-user-role {
+            display: inline-block; background: var(--secondary); color: #FFFFFF;
+            padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600;
+        }
+        .nav-menu {
+            display: flex; flex-direction: column; gap: 4px;
+            padding: 20px 15px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 15px;
+            padding: 14px 20px; color: var(--sidebar-text);
+            text-decoration: none; font-weight: 600; font-size: 0.95rem;
+            transition: 0.2s; border-radius: 10px;
+        }
+        .nav-item:hover {
+            color: #FFFFFF; background: var(--sidebar-hover-bg);
+        }
+        .nav-item.active {
+            color: var(--sidebar-active-text); background: var(--sidebar-hover-bg);
+            border-left: 4px solid var(--sidebar-active-text);
+        }
+        .nav-item i {
+            font-size: 1.1rem; width: 25px; text-align: center;
+        }
+        .nav-divider {
+            height: 1px; background: #1E293B; margin: 15px 15px;
+        }
+
+        /* ====================
+           MAIN LAYOUT
+        ==================== */
+        .main-content {
+            margin-left: var(--sidebar-w); flex: 1; padding: 30px 40px; 
+            max-width: 1200px; width: 100%;
+        }
+
+        /* ====================
+           HEADER
+        ==================== */
+        .header-section {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);
+        }
+        .greeting { display: flex; align-items: center; gap: 15px; }
+        .greeting h1 { font-size: 24px; font-weight: 700; color: var(--text-main); }
+        .greeting p { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+        
+        .hamburger-btn {
+            display: none; background: none; border: none; font-size: 24px; color: var(--text-main);
+            cursor: pointer;
+        }
+        .sidebar-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); z-index: 999;
+        }
+
+        /* ====================
+           CARDS & FORMS
+        ==================== */
+        .grid-2 { 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px;
+        }
+        
+        .card { 
+            background: var(--bg-card); border-radius: 16px; padding: 25px; 
+            border: 1px solid var(--border-color); margin-bottom: 25px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .card-title { font-size: 18px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .card-title i { color: var(--primary); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: var(--text-main); }
+        .form-control { 
+            width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-color); 
+            font-size: 14px; color: var(--text-main); background: #F9FAFB; transition: border-color 0.2s;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary); background: #FFF; box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1); }
+        
+        hr { border: 0; border-top: 1px solid var(--border-color); margin: 20px 0; }
+
+        /* BUTTONS */
+        .btn {
+            border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; 
+            font-size: 14px; cursor: pointer; transition: 0.2s; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; 
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-secondary { background: var(--secondary); color: white; }
+        .btn-secondary:hover { background: #0D9488; transform: translateY(-1px); }
+        .btn-danger { background: #EF4444; color: white; }
+        .btn-danger:hover { background: #DC2626; transform: translateY(-1px); }
+        .btn-success { background: #10B981; color: white; }
+        .btn-success:hover { background: #059669; transform: translateY(-1px); }
+        .btn-warning { background: #F59E0B; color: white; }
+        .btn-warning:hover { background: #D97706; transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+        .btn-outline:hover { background: var(--bg-main); border-color: #D1D5DB; }
+        
+        .w-100 { width: 100%; }
+
+        /* ====================
+           TABLES
+        ==================== */
+        .table-responsive { overflow-x: auto; }
         .guru-table {
-            width: 100%;
-            border-collapse: collapse;
-            background: white;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
+            width: 100%; border-collapse: separate; border-spacing: 0;
+            background: var(--bg-card); border-radius: 10px; overflow: hidden;
+            border: 1px solid var(--border-color); margin-bottom: 20px;
         }
         .guru-table th, .guru-table td {
-            padding: 15px;
-            text-align: left;
-            border-bottom: 1px solid #eee;
+            padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
         }
         .guru-table th {
-            background: var(--secondary-color);
-            color: white;
-            font-family: 'Fredoka', sans-serif;
+            background: #F8FAFC; color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 0.05em;
         }
-        .guru-container {
-            max-width: 1000px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-        .card {
-            background: rgba(255, 255, 255, 0.9);
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-            margin-bottom: 20px;
-        }
-        .card h2 { color: var(--primary-color); margin-bottom: 15px; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
-        .form-group input, .form-group textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif; }
-    </style>
-</head>
-<body class="dashboard-body" style="background: linear-gradient(120deg, #f6d365 0%, #fda085 100%);">
-    <nav class="navbar glass-panel">
-        <div class="nav-brand">👩‍🏫 Panel Pengajar</div>
-        <div class="nav-user">
-            <span class="user-badge" style="background: var(--primary-color);">Bapak/Ibu {{ username }}!</span>
-            <a href="{{ url_for('profile') }}" class="btn-logout" style="background:var(--secondary-color);">Profil</a>
-            <a href="{{ url_for('logout') }}" class="btn-logout">Keluar</a>
-        </div>
-    </nav>
+        .guru-table tr:last-child td { border-bottom: none; }
+        .guru-table tbody tr { transition: 0.2s; }
+        .guru-table tbody tr:hover { background: #F1F5F9; }
 
-    <main class="guru-container">
+        /* BADGES */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .badge-success { background: #D1FAE5; color: #065F46; }
+        .badge-danger { background: #FEE2E2; color: #991B1B; }
+        .badge-warning { background: #FEF3C7; color: #92400E; }
+        .badge-info { background: #E0F2FE; color: #075985; }
+
+        /* ALERT STYLES */
+        .alert-box {
+            padding: 15px 20px; border-radius: 10px; margin-bottom: 20px;
+            font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px;
+        }
+        .alert-success { background: #D1FAE5; color: #065F46; border: 1px solid #A7F3D0; }
+        .alert-error, .alert-danger { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+        .alert-warning { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+        .alert-info { background: #DBEAFE; color: #1E40AF; border: 1px solid #BFDBFE; }
+
+        /* LIST ITEMS */
+        .item-card {
+            background: var(--bg-card); padding: 16px; border-radius: 10px; margin-bottom: 15px; 
+            border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start;
+            transition: 0.2s; gap: 15px;
+        }
+        .item-card:hover { border-color: var(--primary); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transform: translateY(-2px); }
+        .item-card.task { border-left: 4px solid var(--primary); }
+        .item-card.exam { border-left: 4px solid var(--secondary); }
+        .item-info { flex: 1; }
+        .item-title { font-size: 16px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .item-desc { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin-bottom: 8px; }
+        .item-meta { font-size: 12px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+        .item-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+
+        @media (max-width: 1024px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .hamburger-btn { display: inline-block; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .sidebar-overlay.show { display: block; }
+            
+            .main-content { margin-left: 0; padding: 20px; }
+            .item-card { flex-direction: column; }
+            .item-actions { width: 100%; justify-content: flex-start; }
+            .greeting h1 { font-size: 20px; }
+            .header-section { align-items: flex-start; flex-direction: column; gap: 15px; }
+            .time-badge { display: block; width: 100%; text-align: left; }
+        }
+
+        /* TIME BADGE */
+        .time-badge {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            padding: 12px 20px; border-radius: 15px;
+            text-align: right; min-width: 200px;
+        }
+        #serverClock { font-size: 1.5rem; font-weight: bold; font-family: 'Nunito', monospace; color: var(--primary); }
+        #serverDate { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+        @media (max-width: 1024px) {
+            .time-badge { display: none; }
+        }
+
+        /* PRAYER TIMES */
+        .prayer-grid {
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between;
+        }
+        .prayer-card {
+            flex: 1; min-width: 100px; text-align: center; padding: 15px 10px;
+            border-radius: 12px; background: var(--bg-main); border: 1px solid var(--border-color);
+            transition: 0.3s;
+        }
+        .prayer-card:hover { border-color: var(--secondary); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(15,118,110,0.1); }
+        .prayer-card.active-prayer { background: linear-gradient(135deg, var(--secondary), #14b8a6); border-color: var(--secondary); }
+        .prayer-card.active-prayer .prayer-name, .prayer-card.active-prayer .prayer-time { color: white !important; }
+        .prayer-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+        .prayer-icon { font-size: 20px; color: var(--secondary); margin-bottom: 8px; }
+        .prayer-card.active-prayer .prayer-icon { color: white; }
+        .prayer-time { font-size: 18px; font-weight: 700; color: var(--text-main); font-family: 'Nunito', monospace; }
+        @media (max-width: 768px) {
+            .prayer-grid { gap: 8px; }
+            .prayer-card { min-width: 70px; padding: 10px 6px; }
+            .prayer-time { font-size: 14px; }
+        }
+        /* CHAT STYLES */
+        .chat-container { display: flex; gap: 20px; height: 500px; }
+        .chat-sidebar { flex: 1; border-right: 1px solid var(--border-color); overflow-y: auto; padding-right: 15px; }
+        .chat-main { flex: 2; display: flex; flex-direction: column; }
+        .chat-thread-item {
+            padding: 12px; margin-bottom: 8px; border-radius: 10px; cursor: pointer;
+            border: 1px solid var(--border-color); background: var(--bg-card);
+            transition: 0.2s;
+        }
+        .chat-thread-item:hover { border-color: var(--primary); }
+        .chat-thread-item.active { background: #eef2ff; border-color: var(--primary); }
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 15px; background: var(--bg-main);
+            border-radius: 12px; margin: 10px 0; display: flex; flex-direction: column; gap: 10px;
+        }
+        .chat-msg {
+            max-width: 75%; padding: 10px 15px; border-radius: 15px; font-size: 14px; line-height: 1.4;
+        }
+        .chat-msg.me {
+            background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px;
+        }
+        .chat-msg.other {
+            background: white; color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+        .chat-msg.ai {
+            background: #eef2ff; color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 4px;
+            border: 1px solid #c7d2fe;
+        }
+        .chat-input-area { display: flex; gap: 10px; }
+        .chat-input {
+            flex: 1; padding: 12px 15px; border: 1px solid var(--border-color);
+            border-radius: 20px; outline: none; font-size: 14px;
+        }
+        .chat-input:focus { border-color: var(--primary); }
         
+        @media (max-width: 768px) {
+            .chat-container { flex-direction: column; height: 700px; }
+            .chat-sidebar { border-right: none; border-bottom: 1px solid var(--border-color); padding-right: 0; padding-bottom: 15px; flex: 0.4; }
+            .chat-main { flex: 0.6; }
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
+</head>
+<body>
+
+    <!-- ====================
+         SIDEBAR
+    ==================== -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <aside class="sidebar" id="mobile-sidebar">
+        <div class="sidebar-user">
+            <div class="sidebar-avatar">
+                {% if user and user.profile_pic %}
+                    <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) }}" alt="Foto">
+                {% else %}
+                    <i class="fa-solid fa-user-tie" style="color:var(--sidebar-text)"></i>
+                {% endif %}
+            </div>
+            <div class="sidebar-user-details">
+                <div class="sidebar-user-name">Bapak/Ibu {{ username }}</div>
+                <div class="sidebar-user-role">Pengajar</div>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <a href="{{ url_for('pengajar_dashboard') }}" class="nav-item active"><i class="fa-solid fa-chalkboard-user"></i> Beranda</a>
+            <a href="{{ url_for('profile') }}" class="nav-item"><i class="fa-solid fa-user-gear"></i> Profil</a>
+            
+            <div class="nav-divider"></div>
+            
+            <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')" class="nav-item" style="color:#EF4444;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar</a>
+        </nav>
+        
+        <div style="margin-top: auto; padding: 20px; text-align: center;">
+            <img src="{{ url_for('static', filename='logo_login.webp') }}" alt="E-Learning Logo" style="max-width: 150px; opacity: 0.5; filter: grayscale(100%) brightness(200%);">
+        </div>
+    </aside>
+
+    <!-- ====================
+         MAIN CONTENT
+    ==================== -->
+    <main class="main-content">
+        
+        <!-- ALERTS -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
+                <div>
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }}" style="margin-bottom:20px;">{{ message }}</div>
+                    <div class="alert-box alert-{{ category if category in ['success', 'error', 'danger', 'warning', 'info'] else 'info' }}">
+                        {% if category == 'success' %}<i class="fa-solid fa-circle-check"></i>
+                        {% elif category in ['error', 'danger'] %}<i class="fa-solid fa-circle-xmark"></i>
+                        {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+                        {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
+                        {{ message }}
+                    </div>
                 {% endfor %}
+                </div>
             {% endif %}
         {% endwith %}
 
-        <div class="grid-2">
-            <!-- Form Buat Tugas -->
-            <div class="card bounce-in">
-                <h2>📝 Buat Tugas Baru</h2>
-                <form action="{{ url_for('create_assignment') }}" method="POST" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label>Judul Tugas</label>
-                        <input type="text" name="title" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Deskripsi</label>
-                        <textarea name="description" rows="3" required></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Upload Gambar (Opsional)</label>
-                        <input type="file" name="image" accept="image/*" style="padding: 5px;">
-                    </div>
-                    <div class="form-group">
-                        <label>Target Kelas</label>
-                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
-                            <option value="semua">Semua (Umum)</option>
-                            <option value="tk">Taman Kanak-Kanak (TK)</option>
-                            <option value="sd">Sekolah Dasar (SD)</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px;">Terbitkan Tugas</button>
-                </form>
-                
-                <hr style="border:0; border-top:1px solid #ddd; margin: 15px 0;">
-                
-                <form action="{{ url_for('upload_assignment_word') }}" method="POST" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label>Atau Import dari Word (.docx)</label>
-                        <input type="file" name="file" accept=".docx" required style="padding: 5px;">
-                    </div>
-                    <div class="form-group">
-                        <label>Target Kelas</label>
-                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
-                            <option value="semua">Semua (Umum)</option>
-                            <option value="tk">Taman Kanak-Kanak (TK)</option>
-                            <option value="sd">Sekolah Dasar (SD)</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:#2980b9;">Upload Word Tugas</button>
-                </form>
+        <!-- HEADER -->
+        <section class="header-section">
+            <div class="greeting">
+                <button class="hamburger-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+                <div>
+                    <h1>Panel Pengajar 👩‍🏫</h1>
+                    <p>Selamat datang kembali, kelola tugas, ujian, dan pantau perkembangan murid.</p>
+                </div>
             </div>
+            <div class="time-badge">
+                <div style="font-size: 0.75rem; opacity: 0.8; font-weight: 600; color: var(--text-muted); margin-bottom: 2px;">WAKTU REALTIME</div>
+                <div id="serverClock">--:--:--</div>
+                <div id="serverDate">Loading...</div>
+            </div>
+        </section>
 
-            <!-- Form Buat Ujian -->
-            <div class="card bounce-in" style="animation-delay: 0.2s;">
-                <h2>🎓 Buat Ujian Baru</h2>
-                <form action="{{ url_for('create_exam') }}" method="POST" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label>Judul Ujian</label>
-                        <input type="text" name="title" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Deskripsi/Materi</label>
-                        <textarea name="description" rows="2" required></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label>Upload Gambar (Opsional)</label>
-                        <input type="file" name="image" accept="image/*" style="padding: 5px;">
-                    </div>
-                    <div class="form-group">
-                        <label>Durasi (Menit)</label>
-                        <input type="number" name="duration" value="60" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Target Kelas</label>
-                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
-                            <option value="semua">Semua (Umum)</option>
-                            <option value="tk">Taman Kanak-Kanak (TK)</option>
-                            <option value="sd">Sekolah Dasar (SD)</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:var(--secondary-color);">Terbitkan Ujian</button>
-                </form>
-
-                <hr style="border:0; border-top:1px solid #ddd; margin: 15px 0;">
-                
-                <form action="{{ url_for('upload_exam_word') }}" method="POST" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label>Atau Import Ujian dari Word (.docx)</label>
-                        <input type="file" name="file" accept=".docx" required style="padding: 5px;">
-                    </div>
-                    <div class="form-group">
-                        <label>Durasi (Menit)</label>
-                        <input type="number" name="duration" value="60" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Target Kelas</label>
-                        <select name="target_area" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: 'Nunito', sans-serif;">
-                            <option value="semua">Semua (Umum)</option>
-                            <option value="tk">Taman Kanak-Kanak (TK)</option>
-                            <option value="sd">Sekolah Dasar (SD)</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn-primary" style="width:100%; border-radius:8px; background:#2980b9;">Upload Word Ujian</button>
-                </form>
+        <!-- PRAYER TIMES -->
+        <div class="card" style="margin-bottom: 25px; border-left: 4px solid var(--secondary);">
+            <div class="card-header" style="margin-bottom: 15px;">
+                <h2 class="card-title" style="color: var(--secondary);"><i class="fa-solid fa-mosque"></i> Jadwal Shalat Hari Ini <small style="font-weight:400; color:var(--text-muted); font-size:12px;">(Jakarta / WIB)</small></h2>
+            </div>
+            <div class="prayer-grid" id="prayerTimesGrid">
+                <div style="text-align:center; color:var(--text-muted); width:100%; padding:15px;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat jadwal shalat...</div>
             </div>
         </div>
 
-        <div class="grid-2">
-            <!-- Tabel Tugas & Ujian Terdaftar -->
-            <div class="card">
-                <h2>📝 Daftar Tugas</h2>
-                {% for a in assignments %}
-                <div style="background: #f9f9f9; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--primary-color);">
-                    <strong>{{ a.title }}</strong>
-                    <p style="color:#777; font-size: 0.85rem; margin: 5px 0;">{{ a.description[:80] }}{% if a.description|length > 80 %}...{% endif %}</p>
-                    {% if a.image_filename %}
-                    <p style="font-size:0.8rem; color:#2980b9;">📎 {{ a.image_filename }}</p>
-                    <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
-                        <form action="{{ url_for('update_assignment_file', assignment_id=a.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
-                            <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
-                            <button type="submit" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">Ganti</button>
-                        </form>
-                        <form action="{{ url_for('delete_assignment_file', assignment_id=a.id) }}" method="POST" onsubmit="return confirm('Hapus file dari tugas ini?');">
-                            <button type="submit" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus File</button>
-                        </form>
-                    </div>
-                    {% endif %}
-                    <div style="margin-top:8px;">
-                        <form action="{{ url_for('delete_assignment', assignment_id=a.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus tugas ini beserta filenya?');">
-                            <button type="submit" style="background:#c0392b; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus Tugas</button>
-                        </form>
-                    </div>
-                </div>
-                {% else %}
-                <p style="color:#999;">Belum ada tugas.</p>
-                {% endfor %}
-
-                <h2 style="margin-top:20px;">🎓 Daftar Ujian</h2>
-                {% for e in exams %}
-                <div style="background: #f9f9f9; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid var(--secondary-color);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
-                        <strong>{{ e.title }}</strong> <span style="color:#888; font-size:0.85rem;">({{ e.duration }} menit)</span>
-                    </div>
-                    {% if e.image_filename %}
-                    <p style="font-size:0.8rem; color:#2980b9; margin-top:5px;">📎 {{ e.image_filename }}</p>
-                    <div style="display:flex; gap:5px; margin-top:5px; flex-wrap:wrap;">
-                        <form action="{{ url_for('update_exam_file', exam_id=e.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
-                            <input type="file" name="image" accept="image/*,.docx,.pdf" style="font-size:0.75rem; max-width:160px;">
-                            <button type="submit" style="background:#2980b9; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">Ganti</button>
-                        </form>
-                        <form action="{{ url_for('delete_exam_file', exam_id=e.id) }}" method="POST" onsubmit="return confirm('Hapus file dari ujian ini?');">
-                            <button type="submit" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus File</button>
-                        </form>
-                    </div>
-                    {% endif %}
-                    <div style="margin-top:8px; display:flex; gap:5px; flex-wrap:wrap;">
-                        <a href="{{ url_for('edit_exam', exam_id=e.id) }}" style="background:#2980b9; color:white; text-decoration:none; padding:4px 10px; border-radius:4px; font-size:0.75rem;">Edit Soal</a>
-                        <a href="{{ url_for('export_exam_scores', exam_id=e.id) }}" style="background:#27ae60; color:white; text-decoration:none; padding:4px 10px; border-radius:4px; font-size:0.75rem;">📥 Excel Nilai</a>
-                        <form action="{{ url_for('delete_exam', exam_id=e.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Hapus ujian ini beserta seluruh soalnya?');">
-                            <button type="submit" style="background:#c0392b; color:white; border:none; padding:4px 10px; border-radius:4px; font-size:0.75rem; cursor:pointer;">🗑 Hapus Ujian</button>
-                        </form>
-                    </div>
-                </div>
-                {% else %}
-                <p style="color:#999;">Belum ada ujian.</p>
-                {% endfor %}
+        <!-- LIVE CHAT -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--primary);"><i class="fa-solid fa-comments"></i> Live Chat Murid & Tamu</h2>
             </div>
+            <div class="chat-container">
+                <div class="chat-sidebar" id="chat-thread-list">
+                    <p style="color: var(--text-muted); text-align: center; font-size: 14px;">Memuat daftar chat...</p>
+                </div>
+                <div class="chat-main">
+                    <div id="chat-header" style="padding-bottom: 15px; border-bottom: 1px solid var(--border-color); font-weight: 600; color: var(--text-main);">
+                        Pilih murid untuk mulai chat
+                    </div>
+                    <div id="chat-messages" class="chat-messages">
+                        <!-- Messages render here -->
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chat-input" class="chat-input" placeholder="Ketik balasan..." disabled onkeypress="if(event.key === 'Enter') adminSendChat()">
+                        <button id="chat-send-btn" class="btn-primary" style="padding: 0 25px; border-radius: 20px;" onclick="adminSendChat()" disabled>
+                            <i class="fa-solid fa-paper-plane"></i> Kirim
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-            <!-- Absensi Hari Ini -->
-            <div class="card">
-                <h2>📅 Absensi Hari Ini</h2>
+        <!-- SUSULAN APPROVAL PANEL -->
+        {% if susulan_requests %}
+        <div class="card" style="border-left: 5px solid var(--accent);">
+            <div class="card-header">
+                <h2 class="card-title" style="color: #D97706;"><i class="fa-solid fa-clipboard-list"></i> Permintaan Ujian Susulan</h2>
+                <span class="badge badge-warning" style="font-size:14px; padding: 6px 12px;">{{ susulan_requests|length }} Menunggu</span>
+            </div>
+            <p style="margin-bottom:15px; font-size:14px; color:var(--text-muted);">Persetujuan dibutuhkan dari Admin dan Guru agar susulan ujian bisa dilakukan.</p>
+            
+            <div class="table-responsive">
                 <table class="guru-table">
                     <thead>
                         <tr>
-                            <th>Nama Murid</th>
-                            <th>Waktu Absen</th>
-                            <th>Status</th>
+                            <th>Murid</th>
+                            <th>Ujian</th>
+                            <th>Status Persetujuan</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for att in attendance %}
-                        <tr>
-                            <td>{{ att.username }}</td>
-                            <td>{{ att.date }}</td>
-                            <td style="color: green; font-weight: bold;">{{ att.status }} ✅</td>
-                        </tr>
-                        {% else %}
-                        <tr>
-                            <td colspan="3" style="text-align: center;">Belum ada murid yang absen hari ini.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-
-                <h2 style="margin-top: 25px;">🟢 Status Pengguna Online</h2>
-                <table class="guru-table">
-                    <thead>
-                        <tr>
-                            <th>Nama</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for u in all_users %}
-                        <tr>
-                            <td>{{ u.username }}</td>
-                            <td>{{ u.role | capitalize }}</td>
+                        {% for sr in susulan_requests %}
+                        <tr style="background: {% if sr.admin_approved and sr.guru_approved %}#F0FDF4{% elif sr.admin_approved or sr.guru_approved %}#FEFCE8{% else %}#FFFFFF{% endif %};">
+                            <td><strong>{{ sr.student_name }}</strong></td>
+                            <td>{{ sr.exam_title }}</td>
                             <td>
-                                {% if u.username in online_usernames %}
-                                    <span style="color:#27ae60; font-weight:bold;">🟢 Online</span>
-                                {% elif u.last_seen %}
-                                    <span style="color:#95a5a6;">⚪ Offline</span>
-                                {% else %}
-                                    <span style="color:#95a5a6;">⚪ Belum pernah login</span>
-                                {% endif %}
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <span class="badge {% if sr.admin_approved %}badge-success{% else %}badge-danger{% endif %}">
+                                        Admin: {% if sr.admin_approved %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-solid fa-xmark"></i>{% endif %}
+                                    </span>
+                                    <span class="badge {% if sr.guru_approved %}badge-success{% else %}badge-danger{% endif %}">
+                                        Guru: {% if sr.guru_approved %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-solid fa-xmark"></i>{% endif %}
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    {% if not sr.guru_approved %}
+                                    <form action="{{ url_for('susulan_approve', request_id=sr.id) }}" method="POST" style="display:inline;" onsubmit="confirmFormSubmit(event, 'Setujui permintaan susulan ini?')">
+                                        <button type="submit" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;"><i class="fa-solid fa-check"></i> Setujui</button>
+                                    </form>
+                                    {% else %}
+                                    <span class="badge badge-success" style="padding: 8px 12px;"><i class="fa-solid fa-check-circle"></i> Disetujui Guru</span>
+                                    {% endif %}
+                                    <form action="{{ url_for('susulan_reject', request_id=sr.id) }}" method="POST" style="display:inline;" onsubmit="confirmFormSubmit(event, 'Tolak permintaan susulan ini?')">
+                                        <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;"><i class="fa-solid fa-xmark"></i> Tolak</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
@@ -287,33 +485,654 @@
                 </table>
             </div>
         </div>
+        {% endif %}
 
-        <div class="glass-panel" style="padding: 30px;">
-            <h1 class="bounce-text" style="color: #d35400; margin-bottom: 20px;">Laporan Poin Murid (Leaderboard)</h1>
-            
-            <table class="guru-table">
-                <thead>
-                    <tr>
-                        <th>Peringkat</th>
-                        <th>Nama Murid</th>
-                        <th>Poin Terkumpul</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for student in students %}
-                    <tr>
-                        <td>#{{ loop.index }}</td>
-                        <td>{{ student.username }}</td>
-                        <td><strong>{{ student.points }} ⭐</strong></td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="3" style="text-align: center;">Belum ada murid yang mendaftar.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="grid-2">
+            <!-- Form Buat Tugas -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fa-solid fa-file-pen"></i> Buat Tugas Baru</h2>
+                </div>
+                <form action="{{ url_for('create_assignment') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Judul Tugas</label>
+                        <input type="text" name="title" class="form-control" required placeholder="Contoh: Merangkum Bab 1">
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi</label>
+                        <textarea name="description" rows="3" class="form-control" required placeholder="Jelaskan detail tugas di sini..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Gambar (Opsional)</label>
+                        <input type="file" name="image" accept="image/*" class="form-control" style="background: white;">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" class="form-control">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-paper-plane"></i> Terbitkan Tugas</button>
+                </form>
+                
+                <hr>
+                
+                <form action="{{ url_for('upload_assignment_word') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Atau Import dari Word (.docx)</label>
+                        <input type="file" name="file" accept=".docx" class="form-control" required style="background: white;">
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" class="form-control">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-outline w-100"><i class="fa-solid fa-file-word"></i> Upload Word Tugas</button>
+                </form>
+            </div>
+
+            <!-- Form Buat Ujian -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fa-solid fa-graduation-cap"></i> Buat Ujian Baru</h2>
+                </div>
+                <form action="{{ url_for('create_exam') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Judul Ujian</label>
+                        <input type="text" name="title" class="form-control" required placeholder="Contoh: Ujian Tengah Semester">
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi/Materi</label>
+                        <textarea name="description" rows="2" class="form-control" required placeholder="Topik ujian..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Gambar (Opsional)</label>
+                        <input type="file" name="image" accept="image/*" class="form-control" style="background: white;">
+                    </div>
+                    <div class="form-group">
+                        <label>Durasi (Menit)</label>
+                        <input type="number" name="duration" value="60" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" class="form-control">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary w-100"><i class="fa-solid fa-rocket"></i> Terbitkan Ujian</button>
+                </form>
+
+                <hr>
+                
+                <form action="{{ url_for('upload_exam_word') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label>Atau Import Ujian dari Word (.docx)</label>
+                        <input type="file" name="file" accept=".docx" class="form-control" required style="background: white;">
+                    </div>
+                    <div class="form-group">
+                        <label>Durasi (Menit)</label>
+                        <input type="number" name="duration" value="60" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Target Kelas</label>
+                        <select name="target_area" class="form-control">
+                            <option value="semua">Semua (Umum)</option>
+                            <option value="tk">Taman Kanak-Kanak (TK)</option>
+                            <option value="sd">Sekolah Dasar (SD)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-outline w-100"><i class="fa-solid fa-file-word"></i> Upload Word Ujian</button>
+                </form>
+            </div>
         </div>
+
+        <div class="grid-2">
+            <!-- Tabel Tugas & Ujian Terdaftar -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fa-solid fa-list-check"></i> Daftar Tugas</h2>
+                </div>
+                {% for a in assignments %}
+                <div class="item-card task">
+                    <div class="item-info">
+                        <div class="item-title">{{ a.title }}</div>
+                        <div class="item-desc">{{ a.description[:80] }}{% if a.description|length > 80 %}...{% endif %}</div>
+                        {% if a.image_filename %}
+                        <div class="item-meta"><i class="fa-solid fa-paperclip"></i> {{ a.image_filename }}</div>
+                        
+                        <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <form action="{{ url_for('update_assignment_file', assignment_id=a.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                                <input type="file" name="image" accept="image/*,.docx,.pdf" class="form-control" style="font-size:12px; padding: 6px 10px; max-width: 180px; background: white;">
+                                <button type="submit" class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Ganti File</button>
+                            </form>
+                            <form action="{{ url_for('delete_assignment_file', assignment_id=a.id) }}" method="POST" onsubmit="confirmFormSubmit(event, 'Hapus file dari tugas ini?')">
+                                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px; background: transparent; color: #EF4444; border: 1px solid #EF4444;">Hapus File</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="item-actions">
+                        <form action="{{ url_for('delete_assignment', assignment_id=a.id) }}" method="POST" style="display:inline;" onsubmit="confirmFormSubmit(event, 'Hapus tugas ini beserta filenya?')">
+                            <button type="submit" class="btn btn-danger" style="padding: 8px 12px;"><i class="fa-solid fa-trash"></i> Hapus</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div style="padding: 20px; text-align: center; color: var(--text-muted); background: var(--bg-main); border-radius: 10px; border: 1px dashed var(--border-color);">
+                    Belum ada tugas diterbitkan.
+                </div>
+                {% endfor %}
+
+                <div class="card-header" style="margin-top: 30px;">
+                    <h2 class="card-title"><i class="fa-solid fa-list-ol"></i> Daftar Ujian</h2>
+                </div>
+                {% for e in exams %}
+                <div class="item-card exam">
+                    <div class="item-info">
+                        <div class="item-title">{{ e.title }} <span class="badge badge-info" style="margin-left: 5px;">{{ e.duration }} menit</span></div>
+                        
+                        {% if e.image_filename %}
+                        <div class="item-meta" style="margin-top: 8px;"><i class="fa-solid fa-paperclip"></i> {{ e.image_filename }}</div>
+                        
+                        <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <form action="{{ url_for('update_exam_file', exam_id=e.id) }}" method="POST" enctype="multipart/form-data" style="display:flex; gap:5px; align-items:center;">
+                                <input type="file" name="image" accept="image/*,.docx,.pdf" class="form-control" style="font-size:12px; padding: 6px 10px; max-width: 180px; background: white;">
+                                <button type="submit" class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Ganti File</button>
+                            </form>
+                            <form action="{{ url_for('delete_exam_file', exam_id=e.id) }}" method="POST" onsubmit="confirmFormSubmit(event, 'Hapus file dari ujian ini?')">
+                                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px; background: transparent; color: #EF4444; border: 1px solid #EF4444;">Hapus File</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="item-actions">
+                        <a href="{{ url_for('edit_exam', exam_id=e.id) }}" class="btn btn-outline" style="padding: 8px 12px;"><i class="fa-solid fa-pen-to-square"></i> Edit Soal</a>
+                        <a href="{{ url_for('export_exam_scores', exam_id=e.id) }}" class="btn btn-success" style="padding: 8px 12px;"><i class="fa-solid fa-file-excel"></i> Nilai</a>
+                        <form action="{{ url_for('delete_exam', exam_id=e.id) }}" method="POST" style="display:inline;" onsubmit="confirmFormSubmit(event, 'Hapus ujian ini beserta seluruh soalnya?')">
+                            <button type="submit" class="btn btn-danger" style="padding: 8px 12px;"><i class="fa-solid fa-trash"></i> Hapus</button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div style="padding: 20px; text-align: center; color: var(--text-muted); background: var(--bg-main); border-radius: 10px; border: 1px dashed var(--border-color);">
+                    Belum ada ujian diterbitkan.
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Absensi & Status -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fa-regular fa-calendar-check"></i> Absensi Hari Ini</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="guru-table">
+                        <thead>
+                            <tr>
+                                <th>Nama Murid</th>
+                                <th>Waktu Absen</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for att in attendance %}
+                            <tr>
+                                <td><span style="font-weight: 500;">{{ att.username }}</span></td>
+                                <td>{{ att.date }}</td>
+                                <td><span class="badge badge-success"><i class="fa-solid fa-check"></i> {{ att.status }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Belum ada murid yang absen hari ini.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card-header" style="margin-top: 30px;">
+                    <h2 class="card-title"><i class="fa-solid fa-network-wired"></i> Status Pengguna</h2>
+                </div>
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="guru-table">
+                        <thead>
+                            <tr>
+                                <th>Nama</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in all_users %}
+                            <tr>
+                                <td><span style="font-weight: 500;">{{ u.username }}</span></td>
+                                <td>
+                                    <span class="badge" style="background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-color);">
+                                        {{ u.role | capitalize }}
+                                    </span>
+                                    {% if u.role == 'murid' %}
+                                        <small style="color:var(--text-muted); display: block; margin-top: 4px;">{{ (u.tingkat | upper) if u.tingkat else '' }} {% if u.kelas %}- {{ u.kelas }}{% endif %}</small>
+                                    {% elif u.role == 'pengajar' and u.spesialisasi %}
+                                        <small style="color:var(--text-muted); display: block; margin-top: 4px;">({{ u.spesialisasi }})</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if u.username in online_usernames %}
+                                        <span class="badge badge-success"><i class="fa-solid fa-circle" style="font-size: 8px;"></i> Online</span>
+                                    {% elif u.last_seen %}
+                                        <span class="badge" style="background: #F1F5F9; color: #64748B;"><i class="fa-regular fa-circle" style="font-size: 8px;"></i> Offline</span>
+                                    {% else %}
+                                        <span class="badge" style="background: #F1F5F9; color: #94A3B8;">Belum pernah login</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEADERBOARD -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title" style="color: var(--accent);"><i class="fa-solid fa-ranking-star"></i> Laporan Poin Murid (Leaderboard)</h2>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="guru-table">
+                    <thead>
+                        <tr>
+                            <th>Peringkat</th>
+                            <th>Nama Murid</th>
+                            <th>Poin Terkumpul</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--text-muted);">
+                                {% if loop.index == 1 %}<span style="color: #F59E0B; font-size: 18px;"><i class="fa-solid fa-trophy"></i></span>
+                                {% elif loop.index == 2 %}<span style="color: #94A3B8; font-size: 18px;"><i class="fa-solid fa-medal"></i></span>
+                                {% elif loop.index == 3 %}<span style="color: #B45309; font-size: 18px;"><i class="fa-solid fa-medal"></i></span>
+                                {% else %}#{{ loop.index }}{% endif %}
+                            </td>
+                            <td><span style="font-weight: 600;">{{ student.username }}</span></td>
+                            <td><span class="badge badge-warning" style="font-size: 14px;"><i class="fa-solid fa-star"></i> {{ student.points }}</span></td>
+                            <td>
+                                <button class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;" onclick="resetPassword('{{ student.id }}', '{{ student.username }}')">
+                                    <i class="fa-solid fa-key"></i> Reset Password
+                                </button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: 30px; color: var(--text-muted);">Belum ada murid yang terdaftar.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
     </main>
+
+    <!-- SCRIPT TABS & SIDEBAR -->
+    <script>
+        function toggleSidebar() {
+            document.getElementById('mobile-sidebar').classList.toggle('show');
+            document.querySelector('.sidebar-overlay').classList.toggle('show');
+        }
+
+        // --- Realtime Clock ---
+        function updateClock() {
+            const now = new Date();
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('serverClock').textContent = `${h}:${m}:${s}`;
+            document.getElementById('serverDate').textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- Prayer Times (Aladhan API - Jakarta/WIB) ---
+        function loadPrayerTimes() {
+            fetch('https://api.aladhan.com/v1/timingsByCity?city=Jakarta&country=Indonesia&method=20')
+                .then(r => r.json())
+                .then(data => {
+                    if (data.code !== 200) return;
+                    const t = data.data.timings;
+                    const prayers = [
+                        { name: 'Subuh', time: t.Fajr, icon: 'fa-cloud-moon' },
+                        { name: 'Dzuhur', time: t.Dhuhr, icon: 'fa-sun' },
+                        { name: 'Ashar', time: t.Asr, icon: 'fa-cloud-sun' },
+                        { name: 'Maghrib', time: t.Maghrib, icon: 'fa-moon' },
+                        { name: 'Isya', time: t.Isha, icon: 'fa-star' }
+                    ];
+                    const now = new Date();
+                    const nowMin = now.getHours() * 60 + now.getMinutes();
+                    let activeIdx = -1;
+                    for (let i = prayers.length - 1; i >= 0; i--) {
+                        const [h, m] = prayers[i].time.split(':').map(Number);
+                        if (nowMin >= h * 60 + m) { activeIdx = i; break; }
+                    }
+                    const grid = document.getElementById('prayerTimesGrid');
+                    grid.innerHTML = prayers.map((p, i) => `
+                        <div class="prayer-card ${i === activeIdx ? 'active-prayer' : ''}">
+                            <div class="prayer-icon"><i class="fa-solid ${p.icon}"></i></div>
+                            <div class="prayer-name">${p.name}</div>
+                            <div class="prayer-time">${p.time.substring(0,5)}</div>
+                        </div>
+                    `).join('');
+                })
+                .catch(() => {
+                    document.getElementById('prayerTimesGrid').innerHTML = '<div style="color:var(--text-muted); text-align:center; width:100%; padding:15px;"><i class="fa-solid fa-exclamation-triangle"></i> Gagal memuat jadwal shalat</div>';
+                });
+        }
+        loadPrayerTimes();
+    </script>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmLogout(logoutUrl) {
+            Swal.fire({
+                title: 'Yakin Ingin Keluar?',
+                text: "Sesi Anda akan diakhiri.",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#EF4444',
+                cancelButtonColor: '#94A3B8',
+                confirmButtonText: 'Ya, Keluar!',
+                cancelButtonText: 'Batal',
+                background: '#ffffff',
+                backdrop: 'rgba(0,0,0,0.4)'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = logoutUrl;
+                }
+            })
+        }
+
+        function resetPassword(userId, username) {
+            Swal.fire({
+                title: 'Reset Password',
+                html: `Yakin ingin mereset password <b>${username}</b>?<br><br><small style="color:#D97706;">Password baru akan diatur menjadi: <b>${username}123</b></small>`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#F59E0B',
+                cancelButtonColor: '#94A3B8',
+                confirmButtonText: 'Ya, Reset!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    fetch('/reset_password/' + userId, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'}
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            Swal.fire({
+                                title: 'Berhasil! ✅',
+                                html: `Password <b>${res.username}</b> direset.<br><br>Password baru: <code style="font-size:1.2rem; background:#F1F5F9; padding:5px 15px; border-radius:8px; display:inline-block; margin-top:10px; border:1px solid #E2E8F0;">${res.new_password}</code><br><br><small>Silakan sampaikan ke murid yang bersangkutan.</small>`,
+                                icon: 'success',
+                                confirmButtonColor: '#10B981'
+                            });
+                        } else {
+                            Swal.fire('Gagal', res.error || 'Terjadi kesalahan', 'error');
+                        }
+                    })
+                    .catch(() => Swal.fire('Error', 'Gagal menghubungi server', 'error'));
+                }
+            });
+        }
+    </script>
+    <script>
+        function confirmFormSubmit(event, message) {
+            event.preventDefault();
+            const form = event.target;
+            Swal.fire({
+                title: 'Konfirmasi',
+                text: message,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#4a148c',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Ya, Lanjutkan',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        }
+    </script>
+    
+    <!-- Live Chat Logic -->
+    <script>
+        const currentUserId = {{ session.get('user_id', 0) }};
+        let currentActiveStudent = 0;
+        let currentThreadType = 'student'; // 'student' or 'guest'
+        let currentGuestId = '';
+        
+        function loadActiveThreads() {
+            fetch('/api/chat/active_threads?t=' + Date.now(), { cache: 'no-store' })
+                .then(r => r.json())
+                .then(threads => {
+                    const list = document.getElementById('chat-thread-list');
+                    if (threads.length === 0) {
+                        const noMsg = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
+                        if (list.innerHTML !== noMsg) list.innerHTML = noMsg;
+                        return;
+                    }
+                    
+                    const existingNoMsg = document.getElementById('no-msg-text');
+                    if (existingNoMsg) existingNoMsg.remove();
+                    
+                    threads.forEach((t, index) => {
+                        let safeIdStr = (t.id || t.username).toString().replace(/[^a-zA-Z0-9]/g, '-');
+                        let threadId = 'thread-' + t.thread_type + '-' + safeIdStr;
+                        
+                        let node = document.getElementById(threadId);
+                        if (!node) {
+                            node = document.createElement('div');
+                            node.id = threadId;
+                            node.innerHTML = `
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                    <strong class="thread-name" style="font-size:14px; color:var(--text-main);"></strong> 
+                                    <span class="thread-badge"></span>
+                                </div>
+                                <div class="thread-preview" style="font-size:12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                            `;
+                            list.appendChild(node);
+                        }
+                        
+                        let threadClass = 'chat-thread-item';
+                        if (currentThreadType === t.thread_type) {
+                            if (t.thread_type === 'guest' && currentGuestId === t.username) threadClass += ' active';
+                            if (t.thread_type === 'student' && currentActiveStudent == t.id) threadClass += ' active';
+                        }
+                        if (node.className !== threadClass) node.className = threadClass;
+                        
+                        if (t.thread_type === 'guest') {
+                            node.onclick = () => openGuestThread(t.username);
+                        } else {
+                            node.onclick = () => openThread(t.id, t.username, t.tingkat);
+                        }
+                        
+                        let name = t.username;
+                        let badge = t.thread_type === 'guest' 
+                            ? '<span style="font-size:0.7rem; padding: 2px 6px; background: #FEF3C7; color:#D97706; border-radius: 4px; font-weight:600;">TAMU</span>'
+                            : `<span style="font-size:0.7rem; padding: 2px 6px; background: #E2E8F0; color:#475569; border-radius: 4px; font-weight:600;">${t.tingkat.toUpperCase()}</span>`;
+                        
+                        let msgPreview = t.last_message ? t.last_message.substring(0, 30) : '';
+                        if (t.last_is_ai) msgPreview = "🤖 " + msgPreview;
+                        
+                        let nameHtml = t.thread_type === 'guest' ? '<i class="fa-solid fa-globe" style="color:var(--secondary);"></i> ' + name : name;
+                        
+                        let nameEl = node.querySelector('.thread-name');
+                        if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
+                        
+                        let badgeEl = node.querySelector('.thread-badge');
+                        if (badgeEl.innerHTML !== badge) badgeEl.innerHTML = badge;
+                        
+                        let previewEl = node.querySelector('.thread-preview');
+                        let previewText = msgPreview + (msgPreview.length > 0 ? '...' : '');
+                        if (previewEl.textContent !== previewText) previewEl.textContent = previewText;
+                        
+                        if (list.children[index] !== node) {
+                            list.insertBefore(node, list.children[index]);
+                        }
+                    });
+                    
+                    while (list.children.length > threads.length) {
+                        list.removeChild(list.lastChild);
+                    }
+                });
+        }
+        
+        function openThread(studentId, username, tingkat) {
+            currentActiveStudent = studentId;
+            currentThreadType = 'student';
+            currentGuestId = '';
+            document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-user"></i> Chat dengan ${username} (${tingkat.toUpperCase()})`;
+            document.getElementById('chat-input').disabled = false;
+            document.getElementById('chat-send-btn').disabled = false;
+            
+            displayedAdminMessages = 0;
+            loadActiveThreads();
+            loadAdminMessages();
+        }
+        
+        function openGuestThread(guestId) {
+            currentActiveStudent = 0;
+            currentThreadType = 'guest';
+            currentGuestId = guestId;
+            document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-globe"></i> Chat dengan Tamu (${guestId})`;
+            document.getElementById('chat-input').disabled = false;
+            document.getElementById('chat-send-btn').disabled = false;
+            
+            displayedAdminMessages = 0;
+            loadActiveThreads();
+            loadAdminMessages();
+        }
+        
+        let displayedAdminMessages = 0;
+        function loadAdminMessages() {
+            let url = '';
+            if (currentThreadType === 'guest' && currentGuestId) {
+                url = '/api/chat/guest/messages/' + currentGuestId + '?t=' + Date.now();
+            } else if (currentActiveStudent) {
+                url = '/api/chat/messages/' + currentActiveStudent + '?t=' + Date.now();
+            } else {
+                return;
+            }
+            
+            fetch(url, { cache: 'no-store' })
+                .then(r => r.json())
+                .then(msgs => {
+                    const container = document.getElementById('chat-messages');
+                    if (msgs.length === 0) {
+                        container.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">Belum ada pesan. Ketik pesan pertama di bawah.</div>';
+                        displayedAdminMessages = 0;
+                    } else if (displayedAdminMessages === 0 && msgs.length > 0) {
+                        let html = '';
+                        msgs.forEach(m => {
+                            const isMe = (m.sender_id === currentUserId && !m.is_ai);
+                            const isStudent = (m.sender_role === 'murid' || m.sender_role === 'tamu' || (m.sender_id === 0 && !m.is_ai));
+                            const isOtherStaff = (!isMe && !isStudent && !m.is_ai && m.sender_id !== 0);
+                            let msgClass = 'chat-msg' + (isMe ? ' me' : (m.is_ai ? ' ai' : ' other'));
+                            let senderLabel = '';
+                            if (m.is_ai) senderLabel = '<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-robot"></i> AI Asisten</strong>';
+                            else if (isStudent && currentThreadType === 'guest') senderLabel = '<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-globe"></i> Tamu</strong>';
+                            else if (isOtherStaff) senderLabel = `<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-user-tie"></i> ${m.sender_name || m.sender_role}</strong>`;
+                            html += `<div class="${msgClass}">${senderLabel}${m.message}<div style="font-size:10px; opacity:0.7; margin-top:5px; text-align:${isMe?'right':'left'}">${formatAdminTime(m.created_at)}</div></div>`;
+                        });
+                        container.innerHTML = html;
+                        displayedAdminMessages = msgs.length;
+                        container.scrollTop = container.scrollHeight;
+                    } else if (msgs.length > displayedAdminMessages) {
+                        let isScrolledToBottom = container.scrollHeight - container.clientHeight <= container.scrollTop + 1;
+                        const newMsgs = msgs.slice(displayedAdminMessages);
+                        newMsgs.forEach(m => {
+                            const isMe = (m.sender_id === currentUserId && !m.is_ai);
+                            const isStudent = (m.sender_role === 'murid' || m.sender_role === 'tamu' || (m.sender_id === 0 && !m.is_ai));
+                            const isOtherStaff = (!isMe && !isStudent && !m.is_ai && m.sender_id !== 0);
+                            const div = document.createElement('div');
+                            div.className = 'chat-msg' + (isMe ? ' me' : (m.is_ai ? ' ai' : ' other'));
+                            let senderLabel = '';
+                            if (m.is_ai) senderLabel = '<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-robot"></i> AI Asisten</strong>';
+                            else if (isStudent && currentThreadType === 'guest') senderLabel = '<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-globe"></i> Tamu</strong>';
+                            else if (isOtherStaff) senderLabel = `<strong style="font-size:12px; display:block; margin-bottom:4px;"><i class="fa-solid fa-user-tie"></i> ${m.sender_name || m.sender_role}</strong>`;
+                            div.innerHTML = `${senderLabel}${m.message}<div style="font-size:10px; opacity:0.7; margin-top:5px; text-align:${isMe?'right':'left'}">${formatAdminTime(m.created_at)}</div>`;
+                            container.appendChild(div);
+                        });
+                        displayedAdminMessages = msgs.length;
+                        if (isScrolledToBottom || document.activeElement === document.getElementById('chat-input')) {
+                            container.scrollTop = container.scrollHeight;
+                        }
+                    }
+                });
+        }
+        
+        function adminSendChat() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            
+            input.value = '';
+            
+            let payload = { message: msg };
+            let endpoint = '';
+            
+            if (currentThreadType === 'guest' && currentGuestId) {
+                payload.guest_id = currentGuestId;
+                endpoint = '/api/chat/guest/send';
+            } else if (currentActiveStudent) {
+                payload.student_id = currentActiveStudent;
+                endpoint = '/api/chat/send';
+            } else {
+                return;
+            }
+
+            fetch(endpoint, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            }).then(r => r.json()).then(res => {
+                if (res.success) {
+                    loadAdminMessages();
+                    loadActiveThreads();
+                }
+            });
+        }
+        
+        function formatAdminTime(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        setInterval(() => {
+            loadActiveThreads();
+            if (currentActiveStudent || currentGuestId) loadAdminMessages();
+        }, 1000);
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadActiveThreads();
+        });
+    </script>
 </body>
 </html>

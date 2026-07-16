@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raport - {{ student.username }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Times+New+Roman:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Formal Transcript UI */
+        body {
+            background-color: #f5f6fa;
+            font-family: 'Times New Roman', Times, serif;
+            color: #000;
+        }
+        .raport-container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: white;
+            padding: 40px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+            z-index: 1;
+        }
+        /* Watermark */
+        .raport-container::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60%;
+            height: 60%;
+            background-image: url("{{ url_for('static', filename='logo_login.webp') }}");
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            opacity: 0.1;
+            z-index: -1;
+            display: none; /* Only show in print */
+        }
+        
+        .header-section {
+            display: flex;
+            align-items: center;
+            border-bottom: 4px solid #4a148c; /* Purple underline */
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .header-logo {
+            width: 100px;
+            margin-right: 20px;
+        }
+        .header-text {
+            flex: 1;
+        }
+        .header-title {
+            color: #4a148c;
+            font-size: 28px;
+            font-weight: bold;
+            font-style: italic;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .header-subtitle {
+            font-size: 12px;
+            font-family: Arial, sans-serif;
+            margin-top: 5px;
+            line-height: 1.4;
+            color: #333;
+        }
+        
+        .title-text {
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            margin: 30px 0;
+            text-transform: uppercase;
+        }
+        
+        .student-info-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+        .student-info-table {
+            border-collapse: collapse;
+        }
+        .student-info-table td {
+            padding: 5px 10px 5px 0;
+            font-size: 16px;
+        }
+        .student-info-table td:first-child {
+            width: 180px;
+            text-transform: uppercase;
+        }
+        .student-photo {
+            width: 112px;
+            height: 150px;
+            background-color: #e0e0e0;
+            border: 2px solid #fff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #777;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .student-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .grades-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-family: 'Times New Roman', Times, serif;
+        }
+        .grades-table th, .grades-table td {
+            border: 1px solid #000;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        .grades-table th {
+            background-color: #4a148c;
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .grades-table td.text-left {
+            text-align: left;
+        }
+        .grades-footer {
+            background-color: #4a148c;
+            color: white;
+            font-weight: bold;
+        }
+        .grades-footer td {
+            border: 1px solid #000;
+        }
+
+        .signature-section {
+            margin-top: 50px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .signature-box {
+            text-align: center;
+            width: 250px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+        }
+        .signature-name {
+            margin-top: 80px;
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        /* Cheating Warning */
+        .formal-warning {
+            border: 2px solid #c0392b;
+            padding: 15px;
+            margin-bottom: 30px;
+            font-family: Arial, sans-serif;
+            background-color: #fdf5f5;
+        }
+        .formal-warning-title {
+            color: #c0392b;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-family: Arial, sans-serif;
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-back { background: #7f8c8d; }
+        .btn-print { background: #4a148c; }
+
+        @media print {
+            body { background: white; margin: 0; padding: 0; }
+            .raport-container { width: 100%; margin: 0; padding: 0; box-shadow: none; max-width: none; }
+            .raport-container::before { display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .action-buttons { display: none !important; }
+            .header-section { border-bottom: 4px solid #4a148c !important; }
+            .grades-table th { background-color: #4a148c !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .grades-footer { background-color: #4a148c !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .editable-field { border-bottom: none !important; background-color: transparent !important; }
+        }
+        
+        /* Editable Fields for Print */
+        .editable-field {
+            outline: none;
+            transition: all 0.2s;
+            border-bottom: 1px dashed transparent;
+            padding: 2px;
+            border-radius: 3px;
+        }
+        .editable-field:hover, .editable-field:focus {
+            background-color: #fdfad9;
+            border-bottom: 1px dashed #7f8c8d;
+            cursor: text;
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
+</head>
+<body>
+    <div class="raport-container">
+        
+        <div class="action-buttons no-print">
+            <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin_dashboard') }}{% else %}{{ url_for('profile') }}{% endif %}" class="btn btn-back">← Kembali</a>
+            <button onclick="window.print()" class="btn btn-print"><i class="fa-solid fa-print"></i> Cetak / Print</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header-section">
+            <img src="{{ url_for('static', filename='logo_login.webp') }}" class="header-logo" alt="Logo">
+            <div class="header-text">
+                <h1 class="header-title">BEACON E-LEARNING</h1>
+                <div class="header-subtitle">
+                    <strong>SK. No.01/BEACON/2026</strong><br>
+                    Platform Pembelajaran Interaktif untuk TK, SD, SMP, SMA<br>
+                    Mencetak Generasi Cerdas, Kreatif, dan Berakhlak Mulia<br>
+                    Jl. Pendidikan No. 1, Jakarta, Indonesia
+                </div>
+            </div>
+        </div>
+
+        <div class="title-text">
+            RANGKUMAN NILAI HASIL BELAJAR
+        </div>
+
+        <!-- Student Info -->
+        <div class="student-info-container">
+            <table class="student-info-table">
+                <tr>
+                    <td>USERNAME / NAMA</td>
+                    <td>: {{ student.username|upper }}</td>
+                </tr>
+                <tr>
+                    <td>BIODATA</td>
+                    <td>: {{ student.biodata if student.biodata else '-' }}</td>
+                </tr>
+                <tr>
+                    <td>TOTAL POIN BINTANG</td>
+                    <td>: {{ student.points }} ⭐</td>
+                </tr>
+                <tr>
+                    <td>KEHADIRAN</td>
+                    <td>: {{ "%.0f"|format(attendance_rate) }}% ({{ present_days }}/{{ total_days }} Hari)</td>
+                </tr>
+                {% set ns = namespace(cheat_count=cheat_reports|length) %}
+                {% if ns.cheat_count == 0 %}
+                    {% for exam in exam_history %}
+                        {% if exam.is_cheating or exam.is_kicked %}
+                            {% set ns.cheat_count = ns.cheat_count + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+                <tr>
+                    <td>PELANGGARAN</td>
+                    <td>: {{ ns.cheat_count }} Catatan</td>
+                </tr>
+            </table>
+            
+            <div class="student-photo">
+                {% if student.profile_pic %}
+                    <img src="{{ url_for('static', filename='uploads/' + student.profile_pic) }}" alt="Foto Siswa">
+                {% else %}
+                    <i class="fa-solid fa-user" style="font-size: 60px; color: #aaa;"></i>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Warning block if cheat_reports exist -->
+        {% if cheat_reports %}
+        <div class="formal-warning">
+            <div class="formal-warning-title">CATATAN PELANGGARAN & KECURANGAN:</div>
+            <ul style="margin: 0; padding-left: 20px;">
+                {% for report in cheat_reports %}
+                <li>{{ report.created_at }}: {{ report.details }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Grades Table -->
+        <table class="grades-table">
+            <thead>
+                <tr>
+                    <th width="5%">NO</th>
+                    <th width="50%">JUDUL UJIAN</th>
+                    <th width="15%">NILAI</th>
+                    <th width="30%">KETERANGAN</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if exam_history %}
+                    {% for exam in exam_history %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="text-left">{{ exam.title|upper }}</td>
+                        <td><strong>{{ exam.score }}</strong></td>
+                        <td>
+                            {% if exam.is_kicked %}
+                            DIDISKUALIFIKASI
+                            {% elif exam.is_cheating %}
+                            CURANG (-25% PENALTI)
+                            {% else %}
+                            SELESAI
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="4">Belum ada riwayat ujian.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+            <tfoot>
+                <tr class="grades-footer">
+                    <td colspan="2" class="text-left"><strong>Σ TOTAL UJIAN: {{ exam_history|length }}</strong></td>
+                    <td colspan="2"><strong>RATA-RATA: {{ "%.1f"|format(avg_score) }}</strong></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- Signature -->
+        <div class="signature-section">
+            <div class="signature-box" title="Semua teks di bawah ini bisa diklik dan diubah sebelum diprint!">
+                <div contenteditable="true" class="editable-field">Jakarta, <span id="print-date"></span></div>
+                <div contenteditable="true" class="editable-field" style="margin-top: 5px;">Admin / Kepala Sekolah</div>
+                <div contenteditable="true" class="editable-field signature-name">Pengajar E-Learning</div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Set current date for print
+        const options = { year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('print-date').textContent = new Date().toLocaleDateString('id-ID', options);
+    </script>
+</body>
+</html>

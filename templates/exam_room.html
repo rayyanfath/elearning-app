@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ujian: {{ exam.title }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         .exam-layout { display: flex; flex-wrap: wrap; gap: 20px; max-width: 1200px; margin: 30px auto; padding: 20px; font-family: 'Nunito', sans-serif; }
@@ -35,7 +39,18 @@
             text-align: center; justify-content: center; align-items: center; flex-direction: column;
         }
         .warning-overlay h1 { font-size: 3rem; margin-bottom: 20px; }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .exam-layout { padding: 10px; flex-direction: column; }
+            .sidebar { order: -1; margin-bottom: 20px; }
+            .question-container { flex-direction: column; }
+            .q-info { width: 100%; border-right: none; border-bottom: 1px solid #ddd; }
+            .warning-overlay h1 { font-size: 1.8rem; }
+            .warning-overlay p { font-size: 1rem; padding: 0 20px; }
+        }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='scrollbar.css') }}">
 </head>
 <body style="background: #ecf0f1;">
 
@@ -110,7 +125,7 @@
 
     <script>
         // Timer Logic
-        let duration = {{ exam.duration }} * 60; // in seconds
+        let duration = {{ remaining_seconds }}; // in seconds from backend
         const timerElement = document.getElementById('timer');
 
         const interval = setInterval(function() {
@@ -127,15 +142,63 @@
             duration--;
         }, 1000);
 
-        // Anti-Cheat Logic
+        // ================= INTEGRATED ANTI-CHEAT =================
         let examId = {{ exam.id }};
+        const userName = "{{ username }}";
+        
+        // Webcam setup
+        const video = document.createElement('video');
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        let stream = null;
+        
+        // Request camera access
+        navigator.mediaDevices.getUserMedia({ video: true, audio: false })
+            .then(s => {
+                stream = s;
+                video.srcObject = stream;
+                video.play();
+            })
+            .catch(err => console.log("Kamera tidak tersedia:", err));
         
         function reportCheating() {
+            // Capture webcam evidence
+            let imageData = "";
+            const now = new Date();
+            const timeStr = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID');
+            
+            if (stream) {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+                ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+                ctx.font = "20px Arial";
+                ctx.fillStyle = "white";
+                ctx.fillText(`Nama: ${userName}`, 10, canvas.height - 55);
+                ctx.fillText(`Waktu: ${timeStr}`, 10, canvas.height - 30);
+                ctx.fillStyle = "red";
+                ctx.font = "bold 20px Arial";
+                ctx.fillText("CURANG SAAT UJIAN: PINDAH TAB", 10, canvas.height - 5);
+                imageData = canvas.toDataURL("image/jpeg", 0.8);
+            }
+            
+            // Mark is_cheating and save photo in one call
             fetch(`/api_exam_cheat/${examId}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    image: imageData
+                }),
+                keepalive: true
+            }).then(() => {
+                // Auto-kick: force submit the exam immediately
+                document.getElementById('examForm').submit();
+            }).catch(e => {
+                console.log("Gagal mengirim laporan curang", e);
+                // Fallback: force submit anyway if fetch fails
+                document.getElementById('examForm').submit();
             });
-            document.getElementById('warning-overlay').style.display = 'flex';
         }
 
         document.addEventListener('visibilitychange', function() {
@@ -144,20 +207,18 @@
             }
         });
 
-        window.addEventListener('blur', function() {
-            reportCheating();
-        });
+        // window blur event removed to prevent false positives when clicking outside browser window
 
         // Polling if kicked by admin
         setInterval(function() {
-            fetch(`/api_check_kicked/${examId}`)
+            fetch(`/api_check_kicked/${examId}?t=${Date.now()}`, { cache: 'no-store' })
                 .then(response => response.json())
                 .then(data => {
                     if (data.kicked) {
                         window.location.href = "{{ url_for('dashboard') }}";
                     }
                 });
-        }, 5000);
+        }, 1000);
     </script>
 </body>
 </html>
