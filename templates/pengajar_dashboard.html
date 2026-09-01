@@ -1130,13 +1130,26 @@
                 return;
             }
 
+            // Optimistically append sent message bubble to prevent any flicker or delay
+            const container = document.getElementById('chat-messages');
+            const noMsgDiv = container.querySelector('div');
+            if (noMsgDiv && noMsgDiv.textContent.includes('Belum ada pesan')) {
+                container.innerHTML = '';
+            }
+            const div = document.createElement('div');
+            div.className = 'chat-msg me';
+            const nowTimeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            div.innerHTML = `${msg}<div style="font-size:10px; opacity:0.7; margin-top:5px; text-align:right">${nowTimeStr}</div>`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            displayedAdminMessages++;
+
             fetch(endpoint, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify(payload)
             }).then(r => r.json()).then(res => {
                 if (res.success) {
-                    loadAdminMessages();
                     loadActiveThreads();
                 }
             });

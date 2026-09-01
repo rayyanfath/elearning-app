@@ -524,31 +524,45 @@
                 {% if user.profile_pic %}
                     <img src="{{ url_for('static', filename='uploads/' + user.profile_pic) }}" alt="Foto">
                 {% else %}
-                    {% if user.role == 'admin' %} 👑 
-                    {% elif user.role == 'pengajar' %} 👩‍🏫 
+                    {% if user.role == 'admin' %} <i class="fa-solid fa-user-shield"></i>
+                    {% elif user.role == 'pengajar' %} <i class="fa-solid fa-user-tie"></i>
                     {% else %} 🎓 
                     {% endif %}
                 {% endif %}
             </div>
             <div class="user-details">
                 <div class="user-name">{{ user.username }}</div>
-                <div class="user-role">{{ user.role | capitalize }}</div>
+                {% if user.role == 'admin' %}
+                    <div class="user-role" style="background:#e0e7ff; color:#4338ca;">Admin</div>
+                {% elif user.role == 'pengajar' %}
+                    <div class="user-role" style="background:#fef3c7; color:#d97706;">Pengajar</div>
+                {% else %}
+                    <div class="user-role">Murid</div>
+                {% endif %}
             </div>
         </div>
         
         <nav class="menu-list">
-            <a href="{{ url_for('dashboard') }}" class="menu-item"><i class="fa-solid fa-house"></i> Dashboard</a>
-            {% if user.role == 'murid' %}
-            <a href="{% if session.get('tingkat') == 'sd' %}{{ url_for('sd_area') }}{% else %}{{ url_for('tk_area') }}{% endif %}" class="menu-item"><i class="fa-solid fa-book"></i> Kelas</a>
-            <a href="{{ url_for('tugas') }}" class="menu-item"><i class="fa-solid fa-list-check"></i> Tugas</a>
-            <a href="{{ url_for('pencapaian') }}" class="menu-item"><i class="fa-solid fa-trophy"></i> Pencapaian</a>
+            {% if user.role == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="menu-item"><i class="fa-solid fa-chart-line"></i> Beranda</a>
+                <a href="{{ url_for('profile') }}" class="menu-item active"><i class="fa-solid fa-user-gear"></i> Profil</a>
+                <div style="height: 1px; background: #e1e8ed; margin: 20px 15px 10px;"></div>
+                <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')" class="menu-item" style="color:var(--danger);"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a>
+            {% elif user.role == 'pengajar' %}
+                <a href="{{ url_for('pengajar_dashboard') }}" class="menu-item"><i class="fa-solid fa-chart-line"></i> Beranda</a>
+                <a href="{{ url_for('profile') }}" class="menu-item active"><i class="fa-solid fa-user-gear"></i> Profil</a>
+                <div style="height: 1px; background: #e1e8ed; margin: 20px 15px 10px;"></div>
+                <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')" class="menu-item" style="color:var(--danger);"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a>
+            {% else %}
+                <a href="{{ url_for('dashboard') }}" class="menu-item"><i class="fa-solid fa-house"></i> Dashboard</a>
+                <a href="{% if session.get('tingkat') == 'sd' %}{{ url_for('sd_area') }}{% else %}{{ url_for('tk_area') }}{% endif %}" class="menu-item"><i class="fa-solid fa-book"></i> Kelas</a>
+                <a href="{{ url_for('tugas') }}" class="menu-item"><i class="fa-solid fa-list-check"></i> Tugas</a>
+                <a href="{{ url_for('pencapaian') }}" class="menu-item"><i class="fa-solid fa-trophy"></i> Pencapaian</a>
+                <a href="{{ url_for('profile') }}" class="menu-item active"><i class="fa-solid fa-user"></i> Pengaturan Profil</a>
+                <div style="height: 1px; background: #e1e8ed; margin: 30px 15px 10px;"></div>
+                <a href="javascript:void(0)" onclick="toggleChat()" class="menu-item"><i class="fa-regular fa-circle-question"></i> Bantuan</a>
+                <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')" class="menu-item" style="color:var(--danger);"><i class="fa-solid fa-right-from-bracket"></i> Keluar</a>
             {% endif %}
-            <a href="{{ url_for('profile') }}" class="menu-item active"><i class="fa-solid fa-user"></i> Pengaturan Profil</a>
-            
-            <div style="height: 1px; background: #e1e8ed; margin: 30px 15px 10px;"></div>
-            
-            <a href="javascript:void(0)" onclick="toggleChat()" class="menu-item"><i class="fa-regular fa-circle-question"></i> Bantuan</a>
-            <a href="javascript:void(0)" onclick="confirmLogout('{{ url_for('logout') }}')"  class="menu-item" style="color:var(--danger);"><i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar</a>
         </nav>
         
         <div style="margin-top: auto; padding: 20px; text-align: center;">
