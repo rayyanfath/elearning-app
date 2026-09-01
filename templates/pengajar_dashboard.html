@@ -940,8 +940,11 @@
                     const list = document.getElementById('chat-thread-list');
                     if (!Array.isArray(threads)) return;
                     
+                    const existingItems = list.querySelectorAll('.chat-thread-item');
                     if (threads.length === 0) {
-                        list.innerHTML = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
+                        if (existingItems.length === 0) {
+                            list.innerHTML = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
+                        }
                         return;
                     }
                     
@@ -950,7 +953,7 @@
                     
                     const activeIds = new Set();
                     
-                    threads.forEach((t, index) => {
+                    threads.forEach((t) => {
                         let safeIdStr = (t.thread_type === 'guest' ? t.username : (t.id || t.username)).toString().replace(/[^a-zA-Z0-9]/g, '-');
                         let threadId = 'thread-' + t.thread_type + '-' + safeIdStr;
                         activeIds.add(threadId);
@@ -969,11 +972,13 @@
                             list.appendChild(node);
                         }
                         
-                        let threadClass = 'chat-thread-item';
+                        let isCurrentActive = false;
                         if (currentThreadType === t.thread_type) {
-                            if (t.thread_type === 'guest' && currentGuestId === t.username) threadClass += ' active';
-                            if (t.thread_type === 'student' && currentActiveStudent == t.id) threadClass += ' active';
+                            if (t.thread_type === 'guest' && currentGuestId === t.username) isCurrentActive = true;
+                            if (t.thread_type === 'student' && currentActiveStudent == t.id) isCurrentActive = true;
                         }
+                        
+                        let threadClass = 'chat-thread-item' + (isCurrentActive ? ' active' : '');
                         if (node.className !== threadClass) node.className = threadClass;
                         
                         if (t.thread_type === 'guest') {
@@ -1001,10 +1006,6 @@
                         let previewEl = node.querySelector('.thread-preview');
                         let previewText = msgPreview + (msgPreview.length > 0 ? '...' : '');
                         if (previewEl && previewEl.textContent !== previewText) previewEl.textContent = previewText;
-                        
-                        if (list.children[index] !== node) {
-                            list.insertBefore(node, list.children[index]);
-                        }
                     });
                     
                     Array.from(list.children).forEach(child => {
@@ -1021,32 +1022,42 @@
             currentActiveStudent = studentId;
             currentThreadType = 'student';
             currentGuestId = '';
+            
+            document.querySelectorAll('#chat-thread-list .chat-thread-item').forEach(el => el.classList.remove('active'));
+            let safeIdStr = (studentId || username).toString().replace(/[^a-zA-Z0-9]/g, '-');
+            let targetNode = document.getElementById('thread-student-' + safeIdStr);
+            if (targetNode) targetNode.classList.add('active');
+
             document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-user"></i> Chat dengan ${username} (${(tingkat || '').toUpperCase()})`;
             document.getElementById('chat-input').disabled = false;
             document.getElementById('chat-send-btn').disabled = false;
             
             displayedAdminMessages = 0;
-            loadActiveThreads();
-            loadAdminMessages();
+            loadAdminMessages(true);
         }
         
         function openGuestThread(guestId) {
             currentActiveStudent = 0;
             currentThreadType = 'guest';
             currentGuestId = guestId;
+            
+            document.querySelectorAll('#chat-thread-list .chat-thread-item').forEach(el => el.classList.remove('active'));
+            let safeIdStr = guestId.toString().replace(/[^a-zA-Z0-9]/g, '-');
+            let targetNode = document.getElementById('thread-guest-' + safeIdStr);
+            if (targetNode) targetNode.classList.add('active');
+
             document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-globe"></i> Chat dengan Tamu (${guestId})`;
             document.getElementById('chat-input').disabled = false;
             document.getElementById('chat-send-btn').disabled = false;
             
             displayedAdminMessages = 0;
-            loadActiveThreads();
-            loadAdminMessages();
+            loadAdminMessages(true);
         }
         
         let displayedAdminMessages = 0;
         let msgFetchInProgress = false;
-        function loadAdminMessages() {
-            if (msgFetchInProgress) return;
+        function loadAdminMessages(force = false) {
+            if (msgFetchInProgress && !force) return;
             let url = '';
             if (currentThreadType === 'guest' && currentGuestId) {
                 url = '/api/chat/guest/messages/' + currentGuestId;
@@ -1068,7 +1079,7 @@
                     if (msgs.length === 0) {
                         container.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">Belum ada pesan. Ketik pesan pertama di bawah.</div>';
                         displayedAdminMessages = 0;
-                    } else if (displayedAdminMessages === 0 && msgs.length > 0) {
+                    } else if ((displayedAdminMessages === 0 && msgs.length > 0) || force) {
                         let html = '';
                         msgs.forEach(m => {
                             const isMe = (m.sender_id === currentUserId && !m.is_ai);
