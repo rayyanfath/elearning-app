@@ -927,23 +927,33 @@
         let currentThreadType = 'student'; // 'student' or 'guest'
         let currentGuestId = '';
         
+        let threadFetchInProgress = false;
         function loadActiveThreads() {
-            fetch('/api/chat/active_threads?t=' + Date.now(), { cache: 'no-store' })
-                .then(r => r.json())
+            if (threadFetchInProgress) return;
+            threadFetchInProgress = true;
+            fetch('/api/chat/active_threads')
+                .then(r => {
+                    if (!r.ok) throw new Error('Network error');
+                    return r.json();
+                })
                 .then(threads => {
                     const list = document.getElementById('chat-thread-list');
+                    if (!Array.isArray(threads)) return;
+                    
                     if (threads.length === 0) {
-                        const noMsg = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
-                        if (list.innerHTML !== noMsg) list.innerHTML = noMsg;
+                        list.innerHTML = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
                         return;
                     }
                     
-                    const existingNoMsg = document.getElementById('no-msg-text');
-                    if (existingNoMsg) existingNoMsg.remove();
+                    const noMsgText = list.querySelector('#no-msg-text');
+                    if (noMsgText) noMsgText.remove();
+                    
+                    const activeIds = new Set();
                     
                     threads.forEach((t, index) => {
-                        let safeIdStr = (t.id || t.username).toString().replace(/[^a-zA-Z0-9]/g, '-');
+                        let safeIdStr = (t.thread_type === 'guest' ? t.username : (t.id || t.username)).toString().replace(/[^a-zA-Z0-9]/g, '-');
                         let threadId = 'thread-' + t.thread_type + '-' + safeIdStr;
+                        activeIds.add(threadId);
                         
                         let node = document.getElementById(threadId);
                         if (!node) {
@@ -975,7 +985,7 @@
                         let name = t.username;
                         let badge = t.thread_type === 'guest' 
                             ? '<span style="font-size:0.7rem; padding: 2px 6px; background: #FEF3C7; color:#D97706; border-radius: 4px; font-weight:600;">TAMU</span>'
-                            : `<span style="font-size:0.7rem; padding: 2px 6px; background: #E2E8F0; color:#475569; border-radius: 4px; font-weight:600;">${t.tingkat.toUpperCase()}</span>`;
+                            : `<span style="font-size:0.7rem; padding: 2px 6px; background: #E2E8F0; color:#475569; border-radius: 4px; font-weight:600;">${(t.tingkat || '').toUpperCase()}</span>`;
                         
                         let msgPreview = t.last_message ? t.last_message.substring(0, 30) : '';
                         if (t.last_is_ai) msgPreview = "🤖 " + msgPreview;
@@ -983,31 +993,35 @@
                         let nameHtml = t.thread_type === 'guest' ? '<i class="fa-solid fa-globe" style="color:var(--secondary);"></i> ' + name : name;
                         
                         let nameEl = node.querySelector('.thread-name');
-                        if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
+                        if (nameEl && nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
                         
                         let badgeEl = node.querySelector('.thread-badge');
-                        if (badgeEl.innerHTML !== badge) badgeEl.innerHTML = badge;
+                        if (badgeEl && badgeEl.innerHTML !== badge) badgeEl.innerHTML = badge;
                         
                         let previewEl = node.querySelector('.thread-preview');
                         let previewText = msgPreview + (msgPreview.length > 0 ? '...' : '');
-                        if (previewEl.textContent !== previewText) previewEl.textContent = previewText;
+                        if (previewEl && previewEl.textContent !== previewText) previewEl.textContent = previewText;
                         
                         if (list.children[index] !== node) {
                             list.insertBefore(node, list.children[index]);
                         }
                     });
                     
-                    while (list.children.length > threads.length) {
-                        list.removeChild(list.lastChild);
-                    }
-                });
+                    Array.from(list.children).forEach(child => {
+                        if (child.id && child.id.startsWith('thread-') && !activeIds.has(child.id)) {
+                            child.remove();
+                        }
+                    });
+                })
+                .catch(() => {})
+                .finally(() => { threadFetchInProgress = false; });
         }
         
         function openThread(studentId, username, tingkat) {
             currentActiveStudent = studentId;
             currentThreadType = 'student';
             currentGuestId = '';
-            document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-user"></i> Chat dengan ${username} (${tingkat.toUpperCase()})`;
+            document.getElementById('chat-header').innerHTML = `<i class="fa-solid fa-user"></i> Chat dengan ${username} (${(tingkat || '').toUpperCase()})`;
             document.getElementById('chat-input').disabled = false;
             document.getElementById('chat-send-btn').disabled = false;
             
@@ -1030,19 +1044,26 @@
         }
         
         let displayedAdminMessages = 0;
+        let msgFetchInProgress = false;
         function loadAdminMessages() {
+            if (msgFetchInProgress) return;
             let url = '';
             if (currentThreadType === 'guest' && currentGuestId) {
-                url = '/api/chat/guest/messages/' + currentGuestId + '?t=' + Date.now();
+                url = '/api/chat/guest/messages/' + currentGuestId;
             } else if (currentActiveStudent) {
-                url = '/api/chat/messages/' + currentActiveStudent + '?t=' + Date.now();
+                url = '/api/chat/messages/' + currentActiveStudent;
             } else {
                 return;
             }
             
-            fetch(url, { cache: 'no-store' })
-                .then(r => r.json())
+            msgFetchInProgress = true;
+            fetch(url)
+                .then(r => {
+                    if (!r.ok) throw new Error('Network error');
+                    return r.json();
+                })
                 .then(msgs => {
+                    if (!Array.isArray(msgs)) return;
                     const container = document.getElementById('chat-messages');
                     if (msgs.length === 0) {
                         container.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">Belum ada pesan. Ketik pesan pertama di bawah.</div>';
@@ -1084,7 +1105,9 @@
                             container.scrollTop = container.scrollHeight;
                         }
                     }
-                });
+                })
+                .catch(() => {})
+                .finally(() => { msgFetchInProgress = false; });
         }
         
         function adminSendChat() {
@@ -1128,7 +1151,7 @@
         setInterval(() => {
             loadActiveThreads();
             if (currentActiveStudent || currentGuestId) loadAdminMessages();
-        }, 1000);
+        }, 3000);
         
         document.addEventListener('DOMContentLoaded', () => {
             loadActiveThreads();

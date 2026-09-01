@@ -1279,15 +1279,17 @@
                     if (!Array.isArray(threads)) return;
                     
                     if (threads.length === 0) {
-                        list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
+                        list.innerHTML = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
                         return;
                     }
                     
-                    // Build set of current thread IDs from API
+                    const noMsgText = list.querySelector('#no-msg-text');
+                    if (noMsgText) noMsgText.remove();
+                    
                     const activeIds = new Set();
                     
                     threads.forEach((t, index) => {
-                        let safeIdStr = (t.id || t.username).toString().replace(/[^a-zA-Z0-9]/g, '-');
+                        let safeIdStr = (t.thread_type === 'guest' ? t.username : (t.id || t.username)).toString().replace(/[^a-zA-Z0-9]/g, '-');
                         let threadId = 'thread-' + t.thread_type + '-' + safeIdStr;
                         activeIds.add(threadId);
                         
@@ -1321,7 +1323,7 @@
                         let name = t.username;
                         let badge = t.thread_type === 'guest' 
                             ? '<span style="font-size:0.7rem; padding: 2px 6px; background: #FEF3C7; color:#D97706; border-radius: 4px; font-weight:600;">TAMU</span>'
-                            : `<span style="font-size:0.7rem; padding: 2px 6px; background: #E2E8F0; color:#475569; border-radius: 4px; font-weight:600;">${t.tingkat.toUpperCase()}</span>`;
+                            : `<span style="font-size:0.7rem; padding: 2px 6px; background: #E2E8F0; color:#475569; border-radius: 4px; font-weight:600;">${(t.tingkat || '').toUpperCase()}</span>`;
                         
                         let msgPreview = t.last_message ? t.last_message.substring(0, 30) : '';
                         if (t.last_is_ai) msgPreview = "🤖 " + msgPreview;
@@ -1338,20 +1340,18 @@
                         let previewText = msgPreview + (msgPreview.length > 0 ? '...' : '');
                         if (previewEl && previewEl.textContent !== previewText) previewEl.textContent = previewText;
                         
-                        // Ensure correct order
                         if (list.children[index] !== node) {
                             list.insertBefore(node, list.children[index]);
                         }
                     });
                     
-                    // Remove threads that no longer exist (only if we got a valid response)
                     Array.from(list.children).forEach(child => {
-                        if (child.id && !activeIds.has(child.id)) {
+                        if (child.id && child.id.startsWith('thread-') && !activeIds.has(child.id)) {
                             child.remove();
                         }
                     });
                 })
-                .catch(() => { /* silently ignore fetch errors to prevent glitching */ })
+                .catch(() => {})
                 .finally(() => { threadFetchInProgress = false; });
         }
         

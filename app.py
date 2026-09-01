@@ -1118,14 +1118,14 @@ def get_active_threads():
                (SELECT is_ai FROM chat_messages WHERE guest_id = c.guest_id ORDER BY id DESC LIMIT 1) as last_is_ai,
                'guest' as thread_type
         FROM chat_messages c
-        WHERE c.guest_id != "" AND c.guest_id IS NOT NULL
+        WHERE c.guest_id IS NOT NULL AND c.guest_id != ''
         GROUP BY c.guest_id
     ''').fetchall()
     conn.close()
     
-    # Combine and sort
+    # Combine and sort safely
     all_threads = [dict(t) for t in student_threads] + [dict(t) for t in guest_threads]
-    all_threads.sort(key=lambda x: x['last_msg_time'], reverse=True)
+    all_threads.sort(key=lambda x: str(x.get('last_msg_time') or ''), reverse=True)
     
     return jsonify(all_threads)
 
