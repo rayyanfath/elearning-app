@@ -1265,23 +1265,31 @@
         let currentThreadType = 'student'; // 'student' or 'guest'
         let currentGuestId = '';
         
+        let threadFetchInProgress = false;
         function loadActiveThreads() {
-            fetch('/api/chat/active_threads?t=' + Date.now(), { cache: 'no-store' })
-                .then(r => r.json())
+            if (threadFetchInProgress) return;
+            threadFetchInProgress = true;
+            fetch('/api/chat/active_threads')
+                .then(r => {
+                    if (!r.ok) throw new Error('Network error');
+                    return r.json();
+                })
                 .then(threads => {
                     const list = document.getElementById('chat-thread-list');
+                    if (!Array.isArray(threads)) return;
+                    
                     if (threads.length === 0) {
-                        const noMsg = '<p id="no-msg-text" style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
-                        if (list.innerHTML !== noMsg) list.innerHTML = noMsg;
+                        list.innerHTML = '<p style="color: var(--text-muted); text-align: center; font-size: 14px; margin-top: 20px;">Belum ada pesan.</p>';
                         return;
                     }
                     
-                    const existingNoMsg = document.getElementById('no-msg-text');
-                    if (existingNoMsg) existingNoMsg.remove();
+                    // Build set of current thread IDs from API
+                    const activeIds = new Set();
                     
                     threads.forEach((t, index) => {
                         let safeIdStr = (t.id || t.username).toString().replace(/[^a-zA-Z0-9]/g, '-');
                         let threadId = 'thread-' + t.thread_type + '-' + safeIdStr;
+                        activeIds.add(threadId);
                         
                         let node = document.getElementById(threadId);
                         if (!node) {
@@ -1321,24 +1329,30 @@
                         let nameHtml = t.thread_type === 'guest' ? '<i class="fa-solid fa-globe" style="color:var(--secondary);"></i> ' + name : name;
                         
                         let nameEl = node.querySelector('.thread-name');
-                        if (nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
+                        if (nameEl && nameEl.innerHTML !== nameHtml) nameEl.innerHTML = nameHtml;
                         
                         let badgeEl = node.querySelector('.thread-badge');
-                        if (badgeEl.innerHTML !== badge) badgeEl.innerHTML = badge;
+                        if (badgeEl && badgeEl.innerHTML !== badge) badgeEl.innerHTML = badge;
                         
                         let previewEl = node.querySelector('.thread-preview');
                         let previewText = msgPreview + (msgPreview.length > 0 ? '...' : '');
-                        if (previewEl.textContent !== previewText) previewEl.textContent = previewText;
+                        if (previewEl && previewEl.textContent !== previewText) previewEl.textContent = previewText;
                         
+                        // Ensure correct order
                         if (list.children[index] !== node) {
                             list.insertBefore(node, list.children[index]);
                         }
                     });
                     
-                    while (list.children.length > threads.length) {
-                        list.removeChild(list.lastChild);
-                    }
-                });
+                    // Remove threads that no longer exist (only if we got a valid response)
+                    Array.from(list.children).forEach(child => {
+                        if (child.id && !activeIds.has(child.id)) {
+                            child.remove();
+                        }
+                    });
+                })
+                .catch(() => { /* silently ignore fetch errors to prevent glitching */ })
+                .finally(() => { threadFetchInProgress = false; });
         }
         
         function openThread(studentId, username, tingkat) {
@@ -1368,19 +1382,26 @@
         }
         
         let displayedAdminMessages = 0;
+        let msgFetchInProgress = false;
         function loadAdminMessages() {
+            if (msgFetchInProgress) return;
             let url = '';
             if (currentThreadType === 'guest' && currentGuestId) {
-                url = '/api/chat/guest/messages/' + currentGuestId + '?t=' + Date.now();
+                url = '/api/chat/guest/messages/' + currentGuestId;
             } else if (currentActiveStudent) {
-                url = '/api/chat/messages/' + currentActiveStudent + '?t=' + Date.now();
+                url = '/api/chat/messages/' + currentActiveStudent;
             } else {
                 return;
             }
             
-            fetch(url, { cache: 'no-store' })
-                .then(r => r.json())
+            msgFetchInProgress = true;
+            fetch(url)
+                .then(r => {
+                    if (!r.ok) throw new Error('Network error');
+                    return r.json();
+                })
                 .then(msgs => {
+                    if (!Array.isArray(msgs)) return;
                     const container = document.getElementById('chat-messages');
                     if (msgs.length === 0) {
                         container.innerHTML = '<div style="color:var(--text-muted); font-size:13px; text-align:center; padding: 20px 0;">Belum ada pesan. Ketik pesan pertama di bawah.</div>';
@@ -1422,7 +1443,9 @@
                             container.scrollTop = container.scrollHeight;
                         }
                     }
-                });
+                })
+                .catch(() => { /* silently ignore to prevent glitching */ })
+                .finally(() => { msgFetchInProgress = false; });
         }
         
         function adminSendChat() {
@@ -1466,7 +1489,7 @@
         setInterval(() => {
             loadActiveThreads();
             if (currentActiveStudent || currentGuestId) loadAdminMessages();
-        }, 1000);
+        }, 3000);
         
         document.addEventListener('DOMContentLoaded', () => {
             loadActiveThreads();

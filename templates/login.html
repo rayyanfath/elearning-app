@@ -508,14 +508,14 @@
                 <!-- ====== FORM: ADMIN ====== -->
                 <form id="form-admin" action="{{ url_for('admin_login') }}" method="POST" class="auth-form">
                     <div class="field-group">
-                        <label class="field-label" for="admin-username">Username Admin</label>
+                        <label class="field-label" for="admin-username">Username</label>
                         <div class="input-wrapper">
                             <input class="field-input" type="text" id="admin-username" name="username" required placeholder="Username admin" autocomplete="username">
                             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         </div>
                     </div>
                     <div class="field-group">
-                        <label class="field-label" for="admin-password">Password Admin</label>
+                        <label class="field-label" for="admin-password">Password</label>
                         <div class="input-wrapper">
                             <input class="field-input has-toggle" type="password" id="admin-password" name="password" required placeholder="Password admin" autocomplete="current-password">
                             <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -575,13 +575,9 @@
         <button class="toast-close" onclick="closeToast()">&times;</button>
     </div>
 
-    <!-- ============================================
-         SCRIPTS
-    ============================================ -->
+    
     <script>
-        // ============================
-        // DYNAMIC KELAS DROPDOWN
-        // ============================
+        
         function updateKelasDropdown() {
             const tingkat = document.getElementById('reg-tingkat').value;
             const kelasSelect = document.getElementById('reg-kelas');
@@ -604,9 +600,7 @@
             });
         }
 
-        // ============================
-        // SPLASH SCREEN
-        // ============================
+        
         (function() {
             const splash = document.getElementById('splash-screen');
             updateKelasDropdown(); // Initialize dropdown on load
@@ -627,20 +621,18 @@
                 splash.appendChild(p);
             }
 
-            // Fade out after 5s
+            
             setTimeout(() => {
                 splash.classList.add('fade-out');
             }, 5000);
 
-            // Remove from DOM
             setTimeout(() => {
                 splash.style.display = 'none';
             }, 6000);
         })();
 
-        // ============================
+        
         // FORM SWITCHING
-        // ============================
         const headings = {
             login:    { title: 'Welcome Back \u{1F44B}',        desc: 'Sign in to continue your learning journey.' },
             register: { title: 'Create Account \u{1F680}',      desc: 'Join us and start your learning adventure.' },
@@ -669,9 +661,6 @@
             }
         }
 
-        // ============================
-        // PASSWORD TOGGLE
-        // ============================
         function togglePw(inputId, btn) {
             const input = document.getElementById(inputId);
             const open = btn.querySelector('.eye-open');
@@ -688,9 +677,7 @@
             }
         }
 
-        // ============================
         // SECRET ADMIN (5 clicks)
-        // ============================
         let logoClicks = 0;
         let logoTimer = null;
         function checkSecretAdmin() {
@@ -716,7 +703,6 @@
         });
         {% endif %}
 
-        // ============================
         
         (function() {
             const container = document.getElementById('stars-container');
