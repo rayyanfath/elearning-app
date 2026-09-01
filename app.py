@@ -1099,31 +1099,60 @@ def get_active_threads():
         return jsonify([])
         
     conn = get_db_connection()
-    # Get students who have messages, sorted by latest message
-    student_threads = conn.execute('''
-        SELECT u.id, u.username, u.tingkat, MAX(c.created_at) as last_msg_time,
-               (SELECT message FROM chat_messages WHERE student_id = u.id ORDER BY id DESC LIMIT 1) as last_message,
-               (SELECT is_ai FROM chat_messages WHERE student_id = u.id ORDER BY id DESC LIMIT 1) as last_is_ai,
-               'student' as thread_type
-        FROM chat_messages c
-        JOIN users u ON c.student_id = u.id
-        WHERE c.student_id IS NOT NULL AND c.student_id != 0
-        GROUP BY u.id
-    ''').fetchall()
+    try:
+        student_threads = conn.execute('''
+            WITH LatestMsgs AS (
+                SELECT student_id, message, is_ai, created_at,
+                       ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY id DESC) as rn
+                FROM chat_messages
+                WHERE student_id IS NOT NULL AND student_id != 0
+            )
+            SELECT u.id, u.username, u.tingkat, lm.created_at as last_msg_time,
+                   lm.message as last_message, lm.is_ai as last_is_ai,
+                   'student' as thread_type
+            FROM LatestMsgs lm
+            JOIN users u ON lm.student_id = u.id
+            WHERE lm.rn = 1
+        ''').fetchall()
+        
+        guest_threads = conn.execute('''
+            WITH LatestGuestMsgs AS (
+                SELECT guest_id, message, is_ai, created_at,
+                       ROW_NUMBER() OVER (PARTITION BY guest_id ORDER BY id DESC) as rn
+                FROM chat_messages
+                WHERE guest_id IS NOT NULL AND guest_id != ''
+            )
+            SELECT 0 as id, lm.guest_id as username, 'tamu' as tingkat, lm.created_at as last_msg_time,
+                   lm.message as last_message, lm.is_ai as last_is_ai,
+                   'guest' as thread_type
+            FROM LatestGuestMsgs lm
+            WHERE lm.rn = 1
+        ''').fetchall()
+    except Exception as e:
+        # Fallback if SQLite version does not support window functions
+        student_threads = conn.execute('''
+            SELECT u.id, u.username, u.tingkat, MAX(c.created_at) as last_msg_time,
+                   (SELECT message FROM chat_messages WHERE student_id = u.id ORDER BY id DESC LIMIT 1) as last_message,
+                   (SELECT is_ai FROM chat_messages WHERE student_id = u.id ORDER BY id DESC LIMIT 1) as last_is_ai,
+                   'student' as thread_type
+            FROM chat_messages c
+            JOIN users u ON c.student_id = u.id
+            WHERE c.student_id IS NOT NULL AND c.student_id != 0
+            GROUP BY u.id
+        ''').fetchall()
+        
+        guest_threads = conn.execute('''
+            SELECT 0 as id, c.guest_id as username, 'tamu' as tingkat, MAX(c.created_at) as last_msg_time,
+                   (SELECT message FROM chat_messages WHERE guest_id = c.guest_id ORDER BY id DESC LIMIT 1) as last_message,
+                   (SELECT is_ai FROM chat_messages WHERE guest_id = c.guest_id ORDER BY id DESC LIMIT 1) as last_is_ai,
+                   'guest' as thread_type
+            FROM chat_messages c
+            WHERE c.guest_id IS NOT NULL AND c.guest_id != ''
+            GROUP BY c.guest_id
+        ''').fetchall()
+    finally:
+        conn.close()
     
-    # Get guest threads
-    guest_threads = conn.execute('''
-        SELECT 0 as id, c.guest_id as username, 'tamu' as tingkat, MAX(c.created_at) as last_msg_time,
-               (SELECT message FROM chat_messages WHERE guest_id = c.guest_id ORDER BY id DESC LIMIT 1) as last_message,
-               (SELECT is_ai FROM chat_messages WHERE guest_id = c.guest_id ORDER BY id DESC LIMIT 1) as last_is_ai,
-               'guest' as thread_type
-        FROM chat_messages c
-        WHERE c.guest_id IS NOT NULL AND c.guest_id != ''
-        GROUP BY c.guest_id
-    ''').fetchall()
-    conn.close()
-    
-    # Combine and sort safely
     all_threads = [dict(t) for t in student_threads] + [dict(t) for t in guest_threads]
     all_threads.sort(key=lambda x: str(x.get('last_msg_time') or ''), reverse=True)
     

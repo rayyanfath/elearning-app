@@ -1286,8 +1286,8 @@
                         return;
                     }
                     
-                    const noMsgText = list.querySelector('#no-msg-text');
-                    if (noMsgText) noMsgText.remove();
+                    // Remove any loading or placeholder p tags
+                    list.querySelectorAll('p').forEach(p => p.remove());
                     
                     const activeIds = new Set();
                     
